@@ -1,0 +1,3545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PDL">
+<meta name="theme-color" content="#185FA5">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<title>PDL — Pénétromètre Dynamique Léger</title>
+<style>
+  :root {
+    --bg:#F4F2EE; --bg2:#ECEAE5; --card:#FFFFFF; --border:#D6D2CA;
+    --text:#1A1714; --text2:#6B6560;
+    --blue:#185FA5; --blue-dark:#0C447C;
+    --green:#0F6E56; --red:#A32D2D;
+    --red-bg:#FCEBEB; --orange:#854F0B; --orange-bg:#FAEEDA;
+    --radius:14px; --radius-sm:9px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161412; --bg2:#1E1B18; --card:#252119; --border:#3A3530; --text:#F0EDE8; --text2:#8A847C; --red-bg:#2D1515; }
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,'Helvetica Neue',sans-serif; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+  .app { max-width:480px; margin:0 auto; padding:0 12px 90px; }
+
+  .topbar { padding:14px 0 8px; }
+  .topbar-sub { font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text2); }
+  .topbar-row { display:flex; justify-content:space-between; align-items:flex-end; margin-top:2px; }
+  .topbar-title { font-size:20px; color:var(--text); }
+  .save-chip { font-size:10px; color:var(--text2); background:var(--bg2); padding:3px 9px; border-radius:20px; border:0.5px solid var(--border); }
+
+  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; background:var(--bg2); border-radius:var(--radius-sm); padding:3px; border:0.5px solid var(--border); margin-bottom:14px; }
+  .tab { padding:8px 4px; font-size:12px; text-align:center; cursor:pointer; color:var(--text2); border-radius:7px; background:transparent; border:none; transition:all 0.15s; }
+  .tab.active { background:var(--card); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,0.12); }
+
+  .card { background:var(--card); border:0.5px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+  .clabel { font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text2); margin-bottom:10px; }
+
+  /* DEPTH + TIGES */
+  .depth-tiges-row { display:flex; align-items:stretch; gap:10px; margin-bottom:6px; }
+  .depth-block { flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .depth-num { font-size:52px; font-weight:200; color:var(--text); line-height:1; }
+  .depth-unit { font-size:18px; color:var(--text2); }
+  .tiges-block { background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:94px; cursor:pointer; transition:background 0.1s; }
+  .tiges-block:active { background:var(--border); }
+  .tiges-val { font-size:28px; font-weight:200; color:var(--blue); line-height:1; }
+  .tiges-unit { font-size:10px; color:var(--text2); letter-spacing:0.08em; text-transform:uppercase; margin-top:2px; }
+  .tiges-m { font-size:12px; color:var(--blue); margin-top:3px; font-weight:500; }
+  .tiges-hint { font-size:9px; color:var(--text2); margin-top:2px; }
+  .layer-chip { font-size:11px; color:var(--text2); background:var(--bg2); border-radius:20px; padding:3px 10px; border:0.5px solid var(--border); display:inline-block; margin-bottom:16px; }
+
+  /* COUP */
+  .coup-center { text-align:center; margin-bottom:18px; }
+  .coup-num { font-size:88px; font-weight:200; color:var(--blue); line-height:1; letter-spacing:-3px; }
+  .coup-sub { font-size:11px; color:var(--text2); margin-top:4px; letter-spacing:0.06em; }
+
+  .coup-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .cbtn { border:none; border-radius:var(--radius-sm); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:17px 8px; transition:transform 0.1s,opacity 0.1s; }
+  .cbtn:active { transform:scale(0.95); opacity:0.8; }
+  .cbtn-n { font-size:28px; font-weight:200; line-height:1; }
+  .cbtn-l { font-size:10px; letter-spacing:0.08em; text-transform:uppercase; margin-top:3px; opacity:0.7; }
+  .cbtn-m10 { background:var(--red-bg); color:var(--red); border:0.5px solid #F09595; }
+  .cbtn-m1  { background:var(--orange-bg); color:var(--orange); border:0.5px solid #FAC775; }
+  .cbtn-p1  { background:var(--blue); color:#fff; }
+  .cbtn-p10 { background:var(--blue-dark); color:#fff; }
+
+  .btn-row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .btn-sm { padding:10px 8px; font-size:12px; background:var(--bg2); color:var(--text); border:0.5px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; }
+  .btn-sm:active { opacity:0.7; }
+  .btn-valider { width:100%; padding:17px; font-size:15px; background:var(--green); color:#fff; border:none; border-radius:var(--radius-sm); cursor:pointer; margin-bottom:8px; letter-spacing:0.04em; }
+  .btn-valider:active { opacity:0.85; }
+  .btn-refus { width:100%; padding:13px; font-size:13px; background:var(--card); color:var(--red); border:0.5px solid #F09595; border-radius:var(--radius-sm); cursor:pointer; }
+  .btn-refus:active { opacity:0.75; }
+
+  /* TABLE */
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text2); padding:4px 6px; border-bottom:0.5px solid var(--border); font-weight:normal; }
+  td { padding:8px 6px; border-bottom:0.5px solid var(--border); color:var(--text); }
+  tr:last-child td { border-bottom:none; }
+  .refus-row td { background:var(--red-bg); color:var(--red); }
+  tr.data-row { cursor:pointer; }
+  tr.data-row:active td { background:var(--bg2); }
+  .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; }
+  .b-ok { background:#EAF3DE; color:#3B6D11; }
+  .b-warn { background:#FAEEDA; color:#854F0B; }
+  .b-stop { background:#FCEBEB; color:#A32D2D; }
+  .edit-hint { font-size:10px; color:var(--text2); text-align:right; margin-bottom:6px; }
+
+  /* DONNÉES */
+  .data-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .btn-blue { padding:13px; font-size:13px; background:var(--blue); color:#fff; border:none; border-radius:var(--radius-sm); cursor:pointer; }
+  .btn-blue:active { opacity:0.8; }
+  .btn-red { padding:13px; font-size:13px; background:var(--card); color:var(--red); border:0.5px solid #F09595; border-radius:var(--radius-sm); cursor:pointer; }
+  .btn-red:active { opacity:0.75; }
+
+  /* GPS */
+  .gps-card { background:var(--card); border:0.5px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:8px; }
+  .gps-row { display:flex; align-items:center; gap:10px; }
+  .gps-info { flex:1; }
+  .gps-coords { font-size:13px; color:var(--text); }
+  .gps-meta { font-size:10px; color:var(--text2); margin-top:2px; }
+  .btn-gps { padding:10px 14px; font-size:13px; background:var(--blue); color:#fff; border:none; border-radius:var(--radius-sm); cursor:pointer; white-space:nowrap; }
+  .btn-gps:active { opacity:0.8; }
+  .gps-dot { width:8px; height:8px; border-radius:50%; background:#ccc; flex-shrink:0; }
+  .gps-dot.ok { background:#3B6D11; }
+  .gps-dot.loading { background:var(--orange); animation:blink 1s infinite; }
+  .gps-dot.error { background:var(--red); }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+  /* SORT */
+  .sort-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .sort-btn { font-size:11px; color:var(--blue); background:none; border:0.5px solid var(--blue); border-radius:20px; padding:3px 10px; cursor:pointer; }
+
+  /* STATS */
+  .stats-row { display:flex; justify-content:space-around; padding:8px 0; flex-wrap:wrap; gap:6px; }
+  .stat-col { text-align:center; }
+  .stat-val { font-size:18px; font-weight:200; }
+  .stat-lbl { font-size:10px; color:var(--text2); letter-spacing:0.06em; text-transform:uppercase; }
+
+  /* CHART */
+  .chart-wrap { width:100%; overflow-x:auto; }
+
+  /* CONFIG */
+  .irow { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .irow label { font-size:12px; color:var(--text2); min-width:115px; }
+  .irow input { flex:1; padding:9px 10px; font-size:13px; border:0.5px solid var(--border); border-radius:var(--radius-sm); background:var(--bg2); color:var(--text); }
+  .btn-save { width:100%; padding:13px; font-size:14px; background:var(--blue); color:#fff; border:none; border-radius:var(--radius-sm); cursor:pointer; margin-top:8px; }
+  .btn-save:active { opacity:0.8; }
+
+  /* MODALS */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100; display:flex; align-items:flex-end; justify-content:center; padding-bottom:env(safe-area-inset-bottom); }
+  .modal { background:var(--card); border-radius:var(--radius) var(--radius) 0 0; padding:22px 18px 18px; width:100%; max-width:480px; max-height:90vh; overflow-y:auto; }
+  .modal-title { font-size:16px; margin-bottom:3px; }
+  .modal-sub { font-size:12px; color:var(--text2); margin-bottom:14px; }
+  .modal-sep { height:0.5px; background:var(--border); margin:14px 0; }
+  .modal-section-label { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text2); margin-bottom:8px; }
+
+  /* Coups input */
+  .modal-input { width:100%; padding:12px; font-size:28px; text-align:center; border:0.5px solid var(--border); border-radius:var(--radius-sm); background:var(--bg2); color:var(--text); margin-bottom:10px; }
+  .modal-check { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; margin-bottom:4px; }
+  .modal-check input { width:18px; height:18px; }
+
+  /* Tiges 4-button grid */
+  .tiges-4grid { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; margin-bottom:6px; }
+  .tbtn { padding:12px 4px; font-size:13px; font-weight:500; border:none; border-radius:var(--radius-sm); cursor:pointer; text-align:center; line-height:1.3; }
+  .tbtn-sub { font-size:9px; opacity:0.7; font-weight:normal; display:block; margin-top:2px; }
+  .tbtn-m1 { background:var(--red-bg); color:var(--red); border:0.5px solid #F09595; }
+  .tbtn-mh { background:var(--orange-bg); color:var(--orange); border:0.5px solid #FAC775; }
+  .tbtn-ph { background:#EAF3DE; color:#3B6D11; border:0.5px solid #9DC96A; }
+  .tbtn-p1 { background:var(--blue); color:#fff; }
+  .tbtn:active { opacity:0.75; transform:scale(0.96); }
+  .tiges-current { text-align:center; font-size:13px; color:var(--text2); margin-bottom:8px; }
+  .tiges-current strong { color:var(--blue); font-size:18px; font-weight:300; }
+  .tiges-propagate-note { font-size:11px; color:var(--orange); background:var(--orange-bg); border-radius:6px; padding:6px 10px; margin-bottom:10px; }
+
+  /* Modal bottom buttons */
+  .modal-btns-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px; }
+  .modal-btns-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .mbtn { padding:12px; font-size:13px; border:none; border-radius:var(--radius-sm); cursor:pointer; }
+  .mbtn:active { opacity:0.75; }
+  .mbtn-cancel { background:var(--bg2); color:var(--text); }
+  .mbtn-delete { background:var(--red-bg); color:var(--red); border:0.5px solid #F09595; }
+  .mbtn-ok { background:var(--blue); color:#fff; }
+
+  /* Tiges-only modal */
+  .tiges-big-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .tbtn-big { padding:20px 8px; font-size:18px; font-weight:300; border:none; border-radius:var(--radius-sm); cursor:pointer; text-align:center; line-height:1.3; }
+  .tbtn-big-sub { font-size:11px; opacity:0.7; font-weight:normal; display:block; margin-top:4px; }
+  .tbtn-big:active { opacity:0.8; transform:scale(0.97); }
+  .tbtn-big-m { background:var(--red-bg); color:var(--red); border:0.5px solid #F09595; }
+  .tbtn-big-p { background:var(--blue); color:#fff; }
+  .tiges-display { text-align:center; padding:12px 0 4px; }
+  .tiges-display-val { font-size:48px; font-weight:200; color:var(--blue); line-height:1; }
+  .tiges-display-m { font-size:14px; color:var(--text2); margin-top:4px; }
+
+  /* Tiges compare (Actuel → Nouveau) */
+  .tiges-compare { display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 0 6px; }
+  .tig-cell { flex:1; text-align:center; padding:10px 8px; border-radius:9px; background:var(--bg2); border:0.5px solid var(--border); }
+  .tig-cell.tig-cell-new { border-color:var(--blue); background:var(--card); }
+  .tig-cell-lbl { font-size:9px; color:var(--text2); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:6px; }
+  .tig-cell-val { font-size:36px; font-weight:200; color:var(--text); line-height:1; }
+  .tig-cell-new .tig-cell-val { color:var(--blue); }
+  .tig-cell-m { font-size:11px; color:var(--text2); margin-top:3px; }
+  .tig-arrow { font-size:22px; color:var(--text2); align-self:center; }
+  .tig-delta { text-align:center; font-size:12px; font-weight:500; min-height:16px; margin-bottom:8px; }
+  .tig-delta.up { color:var(--green); }
+  .tig-delta.down { color:var(--red); }
+
+  .empty { text-align:center; padding:24px; color:var(--text2); font-size:13px; }
+  .hidden { display:none; }
+  .lc { text-transform:none !important; }
+
+  /* SONDAGES LIST */
+  .sondage-row { display:flex; align-items:center; padding:10px 6px; border-bottom:0.5px solid var(--border); gap:8px; }
+  .sondage-row:last-child { border-bottom:none; }
+  .sondage-row.active { background:var(--bg2); border-radius:var(--radius-sm); padding:10px; }
+  .sondage-row-main { flex:1; cursor:pointer; }
+  .sondage-row-main:active { opacity:0.6; }
+  .sondage-nom { font-size:15px; font-weight:500; color:var(--text); }
+  .sondage-badge { display:inline-block; font-size:9px; font-weight:600; background:var(--blue); color:#fff; padding:1px 6px; border-radius:8px; letter-spacing:0.05em; margin-left:4px; vertical-align:middle; }
+  .sondage-meta { font-size:11px; color:var(--text2); margin-top:2px; }
+  .sondage-del { background:transparent; border:0.5px solid var(--border); border-radius:8px; padding:6px 10px; font-size:14px; cursor:pointer; color:var(--text2); }
+  .sondage-del:active { background:var(--red-bg); color:var(--red); border-color:#F09595; }
+
+  /* OBSERVATIONS */
+  .obs-textarea { width:100%; min-height:70px; padding:10px; font-size:13px; font-family:inherit; border:0.5px solid var(--border); border-radius:var(--radius-sm); background:var(--bg2); color:var(--text); resize:vertical; box-sizing:border-box; }
+
+  /* PHOTOS */
+  .photos-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .photo-item { position:relative; background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
+  .photo-item img { width:100%; aspect-ratio:1; object-fit:cover; display:block; cursor:pointer; }
+  .photo-caption { width:100%; padding:6px 8px; font-size:11px; border:none; border-top:0.5px solid var(--border); background:var(--card); color:var(--text); box-sizing:border-box; outline:none; }
+  .photo-del { position:absolute; top:4px; right:4px; width:24px; height:24px; border:none; border-radius:50%; background:rgba(0,0,0,0.55); color:#fff; font-size:13px; cursor:pointer; line-height:1; }
+  .photo-del:active { background:var(--red); }
+  .photo-info { padding:4px 8px; font-size:9px; color:var(--text2); background:var(--card); }
+
+  /* Note indicator */
+  .note-icon { font-size:11px; color:var(--blue); margin-left:4px; }
+  .modal-textarea { width:100%; min-height:60px; padding:10px; font-size:13px; font-family:inherit; border:0.5px solid var(--border); border-radius:var(--radius-sm); background:var(--bg2); color:var(--text); resize:vertical; box-sizing:border-box; margin-bottom:8px; }
+  /* ── CAPTEUR DE PROFONDEUR (BLE) ── */
+  .cap-main { display:flex; align-items:baseline; justify-content:center; gap:8px; margin:6px 0 2px; }
+  .cap-mm { font-size:46px; font-weight:200; color:var(--green); line-height:1; }
+  .cap-unit { font-size:16px; color:var(--text2); }
+  .cap-sub { text-align:center; font-size:11px; color:var(--text2); margin-bottom:10px; }
+  .cap-bar { position:relative; height:14px; background:var(--bg2); border:0.5px solid var(--border); border-radius:7px; overflow:hidden; margin-bottom:4px; }
+  .cap-fill { height:100%; width:0%; background:var(--green); transition:width 0.08s linear; }
+  .cap-bar.done .cap-fill { background:var(--orange); }
+  .cap-scale { display:flex; justify-content:space-between; font-size:9px; color:var(--text2); margin-bottom:10px; }
+  .btn-ble { width:100%; padding:14px; font-size:14px; border:none; border-radius:var(--radius-sm); cursor:pointer; background:var(--blue); color:#fff; letter-spacing:0.03em; }
+  .btn-ble:active { opacity:0.85; }
+  .btn-ble.on { background:var(--bg2); color:var(--text); border:0.5px solid var(--border); }
+  .btn-ble[disabled] { opacity:0.45; }
+  .cap-chip { font-size:10px; color:var(--text2); background:var(--bg2); padding:3px 9px; border-radius:20px; border:0.5px solid var(--border); }
+  .cap-chip.on { color:var(--green); border-color:#9DC96A; background:#EAF3DE; }
+  .cap-chip.err { color:var(--red); border-color:#F09595; background:var(--red-bg); }
+  .cap-warn { font-size:10px; color:var(--orange); background:var(--orange-bg); border-radius:6px; padding:7px 10px; margin-top:8px; line-height:1.5; }
+
+  /* ── COMPTAGE AUDIO ── */
+  .level-wrap { position:relative; height:22px; background:var(--bg2); border:0.5px solid var(--border); border-radius:6px; overflow:hidden; }
+  .level-bar { height:100%; width:0%; background:linear-gradient(90deg,#0F6E56 0%,#0F6E56 45%,#854F0B 72%,#A32D2D 100%); }
+  .level-thr { position:absolute; top:-1px; bottom:-1px; left:30%; width:2px; background:var(--blue); box-shadow:0 0 0 1px rgba(255,255,255,0.6); }
+  .audio-stats { display:flex; justify-content:space-around; align-items:center; margin:10px 0 8px; }
+  .audio-stat { text-align:center; }
+  .audio-stat-val { font-size:26px; font-weight:200; color:var(--blue); line-height:1; }
+  .audio-stat-lbl { font-size:9px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text2); margin-top:3px; }
+  .btn-mic { width:100%; padding:15px; font-size:14px; border:none; border-radius:var(--radius-sm); cursor:pointer; background:var(--blue); color:#fff; letter-spacing:0.03em; }
+  .btn-mic:active { opacity:0.85; }
+  .btn-mic.listening { background:var(--orange); color:#fff; }
+  .btn-mic.paused { background:var(--green); color:#fff; }
+  .btn-mic[disabled] { opacity:0.45; }
+  .audio-chip { font-size:10px; color:var(--text2); background:var(--bg2); padding:3px 9px; border-radius:20px; border:0.5px solid var(--border); }
+  .audio-chip.on  { color:var(--orange); border-color:#FAC775; background:var(--orange-bg); }
+  .audio-chip.pau { color:var(--green); border-color:#9DC96A; background:#EAF3DE; }
+  .cal-msg { font-size:11px; color:var(--text2); margin-top:8px; text-align:center; min-height:28px; line-height:1.4; }
+  .irow input[type=range] { padding:0; background:transparent; border:none; }
+
+  #map { height:260px; width:100%; background:#ECEAE5; border-radius:9px; margin-top:12px; overflow:hidden; }
+  #map-placeholder { height:100px; display:flex; align-items:center; justify-content:center; color:#6B6560; font-size:13px; background:#ECEAE5; border-radius:9px; margin-top:12px; border:0.5px solid #D6D2CA; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v45</span></div>
+    <div class="topbar-row">
+      <div class="topbar-title" id="topbar-title">SP1</div>
+      <div class="save-chip" id="save-status">—</div>
+    </div>
+  </div>
+
+  <div class="tabs" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr;">
+    <button class="tab active" onclick="showTab('saisie')">Saisie</button>
+    <button class="tab" onclick="showTab('donnees')">Données</button>
+    <button class="tab" onclick="showTab('graphique')">Courbe</button>
+    <button class="tab" onclick="showTab('sondages')">Chantier</button>
+    <button class="tab" onclick="showTab('config')">Config</button>
+  </div>
+
+  <!-- ══ SAISIE ══ -->
+  <div id="tab-saisie">
+    <div class="card">
+      <div class="clabel">Profondeur &amp; Tiges</div>
+      <div class="depth-tiges-row">
+        <div class="depth-block">
+          <div style="display:flex;align-items:baseline;gap:6px;">
+            <span class="depth-num" id="depth-val">0</span>
+            <span class="depth-unit" id="depth-unit">cm</span>
+          </div>
+        </div>
+        <div class="tiges-block" onclick="openTigesModal()">
+          <div class="tiges-val" id="tiges-val">0</div>
+          <div class="tiges-unit">tiges</div>
+          <div class="tiges-m" id="tiges-m">0.00 m</div>
+          <div class="tiges-hint">► modifier</div>
+        </div>
+      </div>
+      <div class="layer-chip" id="layer-label">Couche 1 · 0–10 cm</div>
+
+      <div id="cap-bar-couche" class="hidden" style="margin:-8px 0 16px;">
+        <div class="cap-bar"><div class="cap-fill" id="cap-fill2"></div></div>
+        <div class="cap-scale">
+          <span>0</span><span id="cap-mm2">—</span><span id="cap-seuil2">10 cm</span>
+        </div>
+      </div>
+
+      <div class="coup-center">
+        <div class="coup-num" id="coup-val">0</div>
+        <div class="coup-sub">coups · passe de 10 cm</div>
+      </div>
+
+      <div class="coup-grid">
+        <button class="cbtn cbtn-m10" onclick="addCoup(-10)"><span class="cbtn-n">−10</span><span class="cbtn-l">coups</span></button>
+        <button class="cbtn cbtn-p10" onclick="addCoup(10)"><span class="cbtn-n">+10</span><span class="cbtn-l">coups</span></button>
+        <button class="cbtn cbtn-m1"  onclick="addCoup(-1)"><span class="cbtn-n">−1</span><span class="cbtn-l">coup</span></button>
+        <button class="cbtn cbtn-p1"  onclick="addCoup(1)"><span class="cbtn-n">+1</span><span class="cbtn-l">coup</span></button>
+      </div>
+      <div class="btn-row2">
+        <button class="btn-sm" onclick="setCoupManual()">✎ Saisir valeur</button>
+        <button class="btn-sm" onclick="resetCoup()">✕ Remettre à 0</button>
+      </div>
+      <button class="btn-valider" onclick="validerPasse()">✓ Valider passe (+10 cm)</button>
+      <button class="btn-refus"   onclick="marquerRefus()">⚠ Refus</button>
+    </div>
+
+    <!-- ── CAPTEUR DE PROFONDEUR (Bluetooth) ── -->
+    <div class="card" id="capteur-card">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Capteur de profondeur</div>
+        <span class="cap-chip" id="cap-status">Non connecté</span>
+      </div>
+
+      <div class="cap-main">
+        <span class="cap-mm" id="cap-mm">—</span>
+        <span class="cap-unit">mm</span>
+      </div>
+      <div class="cap-sub" id="cap-sub">enfoncement depuis le début de la passe</div>
+
+      <div class="cap-bar" id="cap-bar"><div class="cap-fill" id="cap-fill"></div></div>
+      <div class="cap-scale"><span>0</span><span>5 cm</span><span>10 cm</span></div>
+
+      <div class="audio-stats" style="margin:10px 0 6px;">
+        <div class="audio-stat">
+          <div class="audio-stat-val" id="cap-dernier" style="color:var(--green);">—</div>
+          <div class="audio-stat-lbl">dernier coup (mm)</div>
+        </div>
+        <div class="audio-stat">
+          <div class="audio-stat-val" id="cap-moy" style="color:var(--green);">—</div>
+          <div class="audio-stat-lbl">moyenne e/N (mm)</div>
+        </div>
+      </div>
+
+      <div id="cap-coups-live" style="font-size:11px;line-height:1.8;color:var(--text);margin-bottom:10px;min-height:18px;"></div>
+
+      <button class="btn-ble" id="cap-btn" onclick="bleToggle()">🔗 Connecter le capteur</button>
+      <div class="btn-row2" style="margin-top:8px;">
+        <button class="btn-sm" onclick="capteurRef()">⌖ Origine passe</button>
+        <button class="btn-sm" onclick="capteurTare()">↺ Tare capteur</button>
+      </div>
+
+      <button class="btn-sm" id="cap-pilote-btn" style="width:100%;margin-top:8px;"
+              onclick="togglePilote()">⛓ Le capteur pilote la profondeur : NON</button>
+      <div id="cap-pilote-info" style="font-size:10px;color:var(--text2);line-height:1.5;margin-top:6px;"></div>
+
+      <div id="cap-hint" style="font-size:10px;color:var(--text2);text-align:center;margin-top:8px;line-height:1.5;">
+        La profondeur se remet à zéro à chaque passe validée.
+      </div>
+    </div>
+
+    <!-- ── COMPTAGE AUTOMATIQUE PAR MICRO ── -->
+    <div class="card">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Comptage auto — micro</div>
+        <span class="audio-chip" id="audio-status">Inactif</span>
+      </div>
+      <div class="level-wrap">
+        <div class="level-bar" id="level-bar"></div>
+        <div class="level-thr" id="level-thr"></div>
+      </div>
+      <div class="audio-stats">
+        <div class="audio-stat">
+          <div class="audio-stat-val" id="audio-count">0</div>
+          <div class="audio-stat-lbl">coups détectés</div>
+        </div>
+        <div class="audio-stat">
+          <div class="audio-stat-val" id="audio-rate">—</div>
+          <div class="audio-stat-lbl">crête / seuil</div>
+        </div>
+      </div>
+      <button class="btn-mic" id="audio-main-btn" onclick="audioToggle()">🎙 Démarrer l'écoute</button>
+      <button class="btn-sm" id="audio-stop-btn" style="width:100%;margin-top:8px;" onclick="audioStop()" disabled>⏹ Arrêter le micro</button>
+      <div style="font-size:10px;color:var(--text2);text-align:center;margin-top:8px;line-height:1.5;" id="audio-hint">
+        Détecte les frappes sur l'enclume et incrémente les coups.<br>Réglages dans l'onglet Config.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Passes enregistrées</div>
+        <button class="sort-btn" id="sort-btn-s" onclick="toggleSort()">↑ Surface → Profond</button>
+      </div>
+      <div class="edit-hint">Toucher une ligne pour modifier</div>
+      <div id="table-saisie"><div class="empty">Aucune passe enregistrée</div></div>
+    </div>
+
+    <div class="card hidden" id="coups-card-s">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Coups mesurés — automatique</div>
+        <span class="cap-chip" id="coups-nb-s"></span>
+      </div>
+      <div class="edit-hint">Un coup par ligne, profondeur réelle du capteur</div>
+      <div id="table-coups-s"></div>
+    </div>
+  </div>
+
+  <!-- ══ DONNÉES ══ -->
+  <div id="tab-donnees" class="hidden">
+    <div class="gps-card">
+      <div class="clabel">Repérage du site</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:12px;color:var(--text2);min-width:90px;">Niveau d'eau</span>
+        <input type="number" id="eau-input" placeholder="profondeur (m)" step="0.1" min="0"
+          style="flex:1;padding:7px 10px;font-size:13px;border:0.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);"
+          onchange="saveEau(this.value)"/>
+        <span style="font-size:11px;color:var(--text2);">m</span>
+      </div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:12px;color:var(--text2);min-width:90px;">Cote réf.</span>
+        <input type="number" id="cote-input" placeholder="ex. 100.50" step="0.01"
+          style="flex:1;padding:7px 10px;font-size:13px;border:0.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);"
+          onchange="saveCote(this.value)"/>
+        <span style="font-size:11px;color:var(--text2);">m</span>
+      </div>
+      <div class="gps-row" style="margin-top:10px;">
+        <div class="gps-dot" id="gps-dot"></div>
+        <div class="gps-info">
+          <div class="gps-coords" id="gps-coords"></div>
+          <div class="gps-meta"   id="gps-meta"></div>
+        </div>
+        <button class="btn-gps" onclick="captureGPS()">📍 Capturer</button>
+      </div>
+      <div id="map-placeholder" style="height:100px;display:flex;align-items:center;justify-content:center;color:#6B6560;font-size:13px;background:#ECEAE5;border-radius:9px;margin-top:12px;border:0.5px solid #D6D2CA;">📍 Capturez une position GPS pour afficher la carte</div>
+      <div id="map" style="display:none;height:260px;width:100%;border-radius:9px;margin-top:12px;overflow:hidden;"></div>
+      <div id="map-drag-hint" style="display:none;font-size:10px;color:#6B6560;text-align:center;margin-top:5px;">☝ Faites glisser le marqueur pour ajuster la position</div>
+    </div>
+    <div class="data-btns">
+      <button class="btn-blue" onclick="exportData()">⬇ Exporter Excel</button>
+      <button class="btn-red"  onclick="nouveauSondage()">🗑 Nouveau sondage</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <button class="btn-blue" style="width:100%;background:var(--green);" onclick="generatePDF()">🖼 Image annexe / diagramme</button>
+    </div>
+    <div class="card" id="stats-card" style="display:none">
+      <div class="stats-row" id="stats-row"></div>
+    </div>
+
+    <div class="card">
+      <div class="clabel">Observations</div>
+      <textarea class="obs-textarea" id="obs-input" placeholder="Notes générales sur le sondage : météo, accès, particularités…" onchange="saveObservations(this.value)"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="clabel">Photos</div>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" multiple style="display:none" onchange="addPhotos(this.files)"/>
+      <button class="btn-blue" style="width:100%;" onclick="document.getElementById('photo-input').click()">📷 Ajouter photo</button>
+      <div id="photos-grid" class="photos-grid"></div>
+    </div>
+    <div class="card">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Relevé complet</div>
+        <button class="sort-btn" id="sort-btn-d" onclick="toggleSort()">↑ Surface → Profond</button>
+      </div>
+      <div class="edit-hint">Toucher un enregistrement pour modifier</div>
+      <div id="table-donnees"><div class="empty">Aucune donnée</div></div>
+    </div>
+
+    <div class="card hidden" id="coups-card-d">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Coups mesurés — automatique</div>
+        <span class="cap-chip" id="coups-nb-d"></span>
+      </div>
+      <div class="edit-hint">Un coup par ligne, profondeur réelle du capteur</div>
+      <div id="table-coups-d"></div>
+    </div>
+  </div>
+
+  <!-- ══ GRAPHIQUE ══ -->
+  <div id="tab-graphique" class="hidden">
+    <div class="card">
+      <div class="clabel">Résistance de pointe <span class="lc">qd</span> [MPa]</div>
+      <div class="chart-wrap" id="chart-wrap"><div class="empty">Aucune donnée</div></div>
+      <div id="chart-legend" style="font-size:11px;line-height:1.9;margin-top:8px;"></div>
+    </div>
+
+
+    <button class="btn-blue" style="width:100%;margin-bottom:12px;" onclick="exportChartPDF()">📐 Exporter courbe PDF (vectoriel · pour Revit)</button>
+    <div class="card">
+      <div class="clabel">Paramètres utilisés</div>
+      <div id="params-summary" style="font-size:12px;color:var(--text2);line-height:2;"></div>
+    </div>
+  </div>
+
+  <!-- ══ SONDAGES / CHANTIER ══ -->
+  <div id="tab-sondages" class="hidden">
+    <div class="card">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Mes chantiers</div>
+        <button class="sort-btn" onclick="promptNewChantier()" style="background:var(--blue);color:#fff;border-color:var(--blue);">+ Nouveau</button>
+      </div>
+      <div class="edit-hint">Toucher un chantier pour basculer · 🗑 pour supprimer</div>
+      <div id="chantiers-list"></div>
+    </div>
+    <div class="card">
+      <div class="clabel">Chantier actif</div>
+      <div class="irow"><label>Nom</label>     <input type="text" id="chant-input" placeholder="Nom du chantier" autocomplete="off" onchange="saveChantier()"/></div>
+      <div class="irow"><label>Opérateur</label><input type="text" id="chant-operateur" placeholder="Nom de l'opérateur" autocomplete="off" onchange="saveChantier()"/></div>
+      <div class="irow"><label>Date</label>    <input type="date" id="chant-date" onchange="saveChantier()"/></div>
+    </div>
+    <div class="card">
+      <div class="sort-row">
+        <div class="clabel" style="margin-bottom:0">Sondages enregistrés</div>
+        <button class="sort-btn" onclick="nouveauSondage()" style="background:var(--blue);color:#fff;border-color:var(--blue);">+ Nouveau</button>
+      </div>
+      <div class="edit-hint">Toucher un sondage pour basculer · 🗑 pour supprimer</div>
+      <div id="sondages-list"></div>
+    </div>
+    <div class="card">
+      <div class="clabel">Vue d'ensemble — tous les essais</div>
+      <div id="chantier-map-placeholder" style="height:100px;display:flex;align-items:center;justify-content:center;color:#6B6560;font-size:13px;background:#ECEAE5;border-radius:9px;border:0.5px solid #D6D2CA;">📍 Aucune coordonnée GPS enregistrée pour ce chantier</div>
+      <div id="chantier-map" style="display:none;height:260px;width:100%;border-radius:9px;overflow:hidden;"></div>
+    </div>
+    <div class="card">
+      <div class="clabel">Photos du chantier</div>
+      <div id="chantier-photos-grid" class="photos-grid"><div class="empty">Aucune photo</div></div>
+    </div>
+    <div class="data-btns">
+      <button class="btn-blue" onclick="exportAllExcel()">⬇ Excel (chantier complet)</button>
+      <button class="btn-blue" style="background:var(--green);" onclick="generatePDF()">🖼 Images / diagrammes</button>
+    </div>
+  </div>
+
+  <!-- ══ CONFIG ══ -->
+  <div id="tab-config" class="hidden">
+    <div class="card">
+      <div class="clabel">Sondage actuel</div>
+      <div class="irow"><label>Nom du sondage</label><input type="text" id="cfg-sondage" placeholder="P1" autocomplete="off"/></div>
+      <button class="btn-save" onclick="saveConfig()">Enregistrer</button>
+    </div>
+    <div class="card">
+      <div class="clabel">Paramètres Pénétromètre</div>
+      <div class="irow"><label>Masse tombante M (kg)</label>    <input type="number" id="cfg-M"  value="10"   step="0.01"/></div>
+      <div class="irow"><label>Hauteur chute h (m)</label>      <input type="number" id="cfg-h"  value="0.54" step="0.01"/></div>
+      <div class="irow"><label>Masse guide+enclume (kg)</label> <input type="number" id="cfg-Mg" value="5.21" step="0.01"/></div>
+      <div class="irow"><label>Masse tige (kg)</label>          <input type="number" id="cfg-Mt" value="0.59" step="0.01"/></div>
+      <div class="irow"><label>Masse pointe (kg)</label>        <input type="number" id="cfg-Mp" value="0.06" step="0.01"/></div>
+      <div class="irow"><label>Section pointe (cm²)</label>     <input type="number" id="cfg-A"  value="4"    step="0.1"/></div>
+      <div class="irow"><label>Longueur tige (m)</label>        <input type="number" id="cfg-Lt" value="0.5"  step="0.1"/></div>
+      <button class="btn-save" onclick="saveConfig()">Enregistrer</button>
+    </div>
+    <div class="card">
+      <div class="clabel">Calibration du capteur de profondeur</div>
+      <div class="cap-sub" id="cfg-cap-state" style="margin-bottom:10px;">Capteur non connecté</div>
+
+      <div class="cap-bar" style="margin-bottom:4px;"><div class="cap-fill" id="cfg-cap-fill" style="background:var(--blue);"></div></div>
+      <div class="cap-scale" style="margin-bottom:12px;">
+        <span>rapport mesuré</span><span id="cfg-cap-ratio">—</span>
+      </div>
+
+      <div class="cap-sub" style="text-align:left;margin-bottom:10px;line-height:1.6;">
+        Câble entièrement rentré → <strong>MIN</strong>.<br>
+        Câble sorti en butée (ou 10 tours du bouton) → <strong>MAX</strong>.
+      </div>
+      <div class="btn-row2">
+        <button class="btn-sm" onclick="bleCmd(1)">MIN = 0 mm</button>
+        <button class="btn-sm" onclick="bleCmd(2)">MAX = 1500 mm</button>
+      </div>
+
+      <label class="modal-check" style="margin-top:12px;">
+        <input type="checkbox" id="cfg-cap-auto" onchange="saveCapteurCfg()"/>
+        Valider la passe automatiquement à 10 cm
+      </label>
+      <div style="font-size:10px;color:var(--text2);line-height:1.5;margin-top:4px;">
+        Désactivé, l'app se contente de signaler le seuil atteint — tu gardes la main
+        sur le nombre de coups avant de valider.
+      </div>
+
+      <div class="irow" style="margin-top:12px;">
+        <label>Seuil passe (mm)</label>
+        <input type="number" id="cfg-cap-seuil" min="10" max="500" step="5" onchange="saveCapteurCfg()"/>
+      </div>
+
+      <button class="btn-sm" style="width:100%;margin-top:8px;" onclick="bleCmd(4)">↺ Effacer la calibration du capteur</button>
+    </div>
+
+    <div class="card">
+      <div class="clabel">Calibration micro — détection des coups</div>
+      <div class="level-wrap" style="margin-bottom:4px;">
+        <div class="level-bar" id="cal-level-bar"></div>
+        <div class="level-thr" id="cal-level-thr"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text2);margin-bottom:12px;">
+        <span>niveau capté</span><span id="cal-peak-val">—</span>
+      </div>
+
+      <div class="btn-row2">
+        <button class="btn-sm" onclick="calibrateAmbient()">🎚 Bruit ambiant</button>
+        <button class="btn-sm" onclick="calibrateTest()">🔨 Test de frappe</button>
+      </div>
+      <div class="cal-msg" id="cal-msg">Lancez « Bruit ambiant » en silence, puis « Test de frappe » en frappant normalement.</div>
+
+      <div class="modal-sep"></div>
+
+      <div class="irow">
+        <label>Seuil détection</label>
+        <input type="range" id="cfg-aseuil" min="0.02" max="1" step="0.01" oninput="onSeuilInput(this.value)"/>
+        <span id="cfg-aseuil-val" style="font-size:12px;min-width:34px;text-align:right;color:var(--blue);">—</span>
+      </div>
+      <div class="irow"><label>Temps de garde (ms)</label><input type="number" id="cfg-agarde" min="40" max="2000" step="10"/></div>
+      <div class="irow"><label>Filtre passe-haut (Hz)</label><input type="number" id="cfg-ahpf" min="0" max="8000" step="50"/></div>
+      <div class="irow"><label>Gain micro (×)</label><input type="number" id="cfg-again" min="0.1" max="10" step="0.1"/></div>
+      <label class="modal-check"><input type="checkbox" id="cfg-avib"/> Vibration à chaque coup (Android uniquement)</label>
+      <div style="font-size:10px;color:var(--text2);line-height:1.5;margin-top:8px;">
+        <strong>Seuil</strong> : plus bas = plus sensible.<br>
+        <strong>Temps de garde</strong> : délai mini entre 2 coups, évite de compter un rebond deux fois.<br>
+        <strong>Passe-haut</strong> : coupe les basses (vent, moteur, pas). Monter si faux positifs.
+      </div>
+      <button class="btn-save" onclick="saveAudioCfg()">Enregistrer la calibration</button>
+      <button class="btn-sm" style="width:100%;margin-top:8px;" onclick="resetAudioCfg()">↺ Valeurs par défaut</button>
+    </div>
+
+    <div class="card">
+      <div class="clabel">Limites sondage</div>
+      <div class="irow"><label>Prof. max (cm)</label>     <input type="number" id="cfg-profmax" value="800" min="100" step="10"/></div>
+      <div class="irow"><label>Refus à (coups)</label>    <input type="number" id="cfg-refus"   value="50"  min="5"   step="5"/></div>
+      <button class="btn-save" onclick="saveConfig()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL ÉDITION PASSE ══ -->
+<div class="modal-overlay hidden" id="edit-modal" onclick="closeEditModal(event)">
+  <div class="modal">
+    <div class="modal-title">Modifier la passe</div>
+    <div class="modal-sub" id="edit-modal-sub"></div>
+
+    <!-- Coups -->
+    <div class="modal-section-label">Nombre de coups</div>
+    <input class="modal-input" type="number" id="modal-coups" min="0" max="999"/>
+    <label class="modal-check"><input type="checkbox" id="modal-refus"/> Marquer comme REFUS</label>
+
+    <div class="modal-sep"></div>
+
+    <!-- Tiges -->
+    <div class="modal-section-label">Modifier les tiges (à partir de cette passe)</div>
+    <div class="tiges-propagate-note" id="tiges-prop-note"></div>
+    <div class="tiges-current" id="tiges-current-display"></div>
+    <div class="tiges-4grid">
+      <button class="tbtn tbtn-m1" onclick="adjustEditTiges(-2)">−2<span class="tbtn-sub">tiges</span></button>
+      <button class="tbtn tbtn-mh" onclick="adjustEditTiges(-1)">−1<span class="tbtn-sub">tige</span></button>
+      <button class="tbtn tbtn-ph" onclick="adjustEditTiges(1)">+1<span class="tbtn-sub">tige</span></button>
+      <button class="tbtn tbtn-p1" onclick="adjustEditTiges(2)">+2<span class="tbtn-sub">tiges</span></button>
+    </div>
+
+    <div class="modal-sep"></div>
+
+    <!-- Mesures du capteur (masqué si absentes) -->
+    <div id="modal-mesures" class="hidden">
+      <div class="modal-sep"></div>
+      <div class="modal-section-label">Mesures du capteur</div>
+      <div id="modal-mesures-resume" style="font-size:12px;line-height:1.9;color:var(--text);"></div>
+      <div id="modal-mesures-coups" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Note -->
+    <div class="modal-section-label">Note (optionnel)</div>
+    <textarea class="modal-textarea" id="modal-note" placeholder="Observation sur cette passe…"></textarea>
+
+    <div class="modal-btns-3">
+      <button class="mbtn mbtn-cancel" onclick="closeEditModalDirect()">Annuler</button>
+      <button class="mbtn mbtn-delete" onclick="deleteRow()">🗑 Supprimer</button>
+      <button class="mbtn mbtn-ok"     onclick="saveRow()">✓ OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL TIGES (depuis saisie) ══ -->
+<div class="modal-overlay hidden" id="tiges-modal" onclick="closeTigesModal(event)">
+  <div class="modal">
+    <div class="modal-title">Tiges ajoutées</div>
+    <div class="modal-sub">Modifie la valeur courante (passes futures)</div>
+    <div class="tiges-compare">
+      <div class="tig-cell">
+        <div class="tig-cell-lbl">Actuel</div>
+        <div class="tig-cell-val" id="tiges-current-val">0</div>
+        <div class="tig-cell-m" id="tiges-current-m">0.00 m</div>
+      </div>
+      <div class="tig-arrow">→</div>
+      <div class="tig-cell tig-cell-new">
+        <div class="tig-cell-lbl">Nouveau</div>
+        <div class="tig-cell-val" id="tiges-modal-val">0</div>
+        <div class="tig-cell-m" id="tiges-modal-m">0.00 m</div>
+      </div>
+    </div>
+    <div class="tig-delta" id="tiges-delta">&nbsp;</div>
+    <div class="tiges-big-grid">
+      <button class="tbtn-big tbtn-big-m" onclick="adjustTigesModal(-1)">−1 tige<span class="tbtn-big-sub" id="tig-sub-m1">−0.5 m</span></button>
+      <button class="tbtn-big tbtn-big-p" onclick="adjustTigesModal(1)">+1 tige<span class="tbtn-big-sub" id="tig-sub-p1">+0.5 m</span></button>
+      <button class="tbtn-big tbtn-big-m" onclick="adjustTigesModal(-2)">−2 tiges<span class="tbtn-big-sub" id="tig-sub-m2">−1.0 m</span></button>
+      <button class="tbtn-big tbtn-big-p" onclick="adjustTigesModal(2)">+2 tiges<span class="tbtn-big-sub" id="tig-sub-p2">+1.0 m</span></button>
+    </div>
+    <div class="modal-btns-2">
+      <button class="mbtn mbtn-cancel" onclick="closeTigesModalDirect()">Annuler</button>
+      <button class="mbtn mbtn-ok"     onclick="saveTigesModal()">✓ OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ STATE ══════════════════════════════════════════════════════════════
+// APP = conteneur racine : liste de tous les chantiers + chantier actif
+let APP = null;
+// DB = chantier actif (objet dans APP.chantiers) : nom + opérateur + date + cfg + tous ses sondages
+let DB = null;
+// S = pointeur vers le sondage actif (objet dans DB.sondages)
+let S = null;
+
+function _newSondageObj(nom) {
+  return {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    nom: nom || 'P1',
+    passes: [], coups: 0, tiges: 2,
+    gps: null, niveauEau: null, cote: null,
+    observations: '', photos: [],
+    ts: new Date().toISOString()
+  };
+}
+
+function _newChantierObj(nom) {
+  return {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    chantier: nom || '', operateur: '', date: today(),
+    cfg: {
+      profMax: 800, refusSeuil: 50,
+      M: 10, h: 0.54, Mg: 5.21, Mt: 0.59, Mp: 0.06, A: 4, Lt: 0.5
+    },
+    sondages: [],
+    activeId: null,
+    ts: new Date().toISOString()
+  };
+}
+
+function _newAPP() {
+  return { chantiers: [], activeChantierId: null };
+}
+
+function _activeChantier() {
+  if (!APP || !APP.activeChantierId) return null;
+  return APP.chantiers.find(c => c.id === APP.activeChantierId) || APP.chantiers[0] || null;
+}
+
+function _activeSondage() {
+  if (!DB || !DB.activeId) return null;
+  return DB.sondages.find(s => s.id === DB.activeId) || DB.sondages[0] || null;
+}
+
+function _wireProxy(sondage) {
+  // Compatibilité : S.cfg.X redirige vers DB.X ou DB.cfg.X
+  if (sondage._proxied) return;
+  Object.defineProperty(sondage, 'cfg', {
+    get: function() {
+      return new Proxy({}, {
+        get(_, prop) {
+          if (prop === 'chantier')  return DB.chantier;
+          if (prop === 'operateur') return DB.operateur;
+          if (prop === 'date')      return DB.date;
+          if (prop === 'sondage')   return sondage.nom;
+          return DB.cfg[prop];
+        },
+        set(_, prop, value) {
+          if (prop === 'chantier')      DB.chantier = value;
+          else if (prop === 'operateur') DB.operateur = value;
+          else if (prop === 'date')      DB.date = value;
+          else if (prop === 'sondage')   sondage.nom = value;
+          else                           DB.cfg[prop] = value;
+          return true;
+        }
+      });
+    },
+    configurable: true
+  });
+  sondage._proxied = true;
+}
+
+function _setActive(id) {
+  DB.activeId = id;
+  S = _activeSondage();
+  if (S) _wireProxy(S);
+}
+
+function _setActiveChantier(id) {
+  APP.activeChantierId = id;
+  DB = APP.chantiers.find(c => c.id === id) || APP.chantiers[0];
+  if (!DB) return;
+  if (!DB.activeId || !DB.sondages.find(s => s.id === DB.activeId)) {
+    DB.activeId = DB.sondages.length ? DB.sondages[0].id : null;
+  }
+  _setActive(DB.activeId);
+}
+
+function newSondage(nom) {
+  if (!nom) {
+    // Trouver le numéro suivant en regardant tous les sondages existants
+    const nums = DB.sondages.map(s => parseInt((s.nom||'').replace(/\D/g,'')||'0')).filter(n => !isNaN(n));
+    const nextNum = nums.length ? Math.max(...nums) + 1 : 1;
+    nom = 'P' + nextNum;
+  }
+  const sondage = _newSondageObj(nom);
+  DB.sondages.push(sondage);
+  _setActive(sondage.id);
+  return sondage;
+}
+
+function deleteSondage(id) {
+  DB.sondages = DB.sondages.filter(s => s.id !== id);
+  if (DB.activeId === id) {
+    if (DB.sondages.length) _setActive(DB.sondages[0].id);
+    else { newSondage('P1'); }
+  }
+}
+
+function newChantier(nom) {
+  if (!nom) nom = 'Chantier ' + (APP.chantiers.length + 1);
+  const chantier = _newChantierObj(nom);
+  APP.chantiers.push(chantier);
+  _setActiveChantier(chantier.id);
+  newSondage('P1');
+  return chantier;
+}
+
+function deleteChantier(id) {
+  APP.chantiers = APP.chantiers.filter(c => c.id !== id);
+  if (APP.activeChantierId === id) {
+    if (APP.chantiers.length) _setActiveChantier(APP.chantiers[0].id);
+    else newChantier('Chantier 1');
+  }
+}
+
+let sortDesc   = false;
+let editIdx    = -1;
+let editTigesTemp = 0;
+let tigesModalTemp = 0;
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+function load() {
+  // 1) Tenter le nouveau format pdl_v8 (multi-chantiers)
+  try {
+    const raw = localStorage.getItem('pdl_v8');
+    if (raw) APP = JSON.parse(raw);
+  } catch(e) {}
+
+  const appEmpty = !APP || !Array.isArray(APP.chantiers) || !APP.chantiers.length;
+  if (appEmpty) {
+    APP = _newAPP();
+
+    // 2) Migration depuis pdl_v7 (un seul chantier, multi-sondages) → devient le premier chantier
+    let migrated = false;
+    try {
+      const raw7 = localStorage.getItem('pdl_v7');
+      if (raw7) {
+        const old = JSON.parse(raw7);
+        if (old && Array.isArray(old.sondages) && old.sondages.length) {
+          const chantier = _newChantierObj(old.chantier || 'Chantier 1');
+          chantier.operateur = old.operateur || '';
+          chantier.date      = old.date || today();
+          chantier.cfg       = Object.assign(chantier.cfg, old.cfg || {});
+          chantier.sondages  = old.sondages;
+          chantier.activeId  = old.activeId || old.sondages[0].id;
+          APP.chantiers.push(chantier);
+          APP.activeChantierId = chantier.id;
+          migrated = true;
+        }
+      }
+    } catch(e) {}
+
+    // 3) Migration depuis pdl_v5 (format historique, un seul sondage sans chantier)
+    if (!migrated) {
+      try {
+        const oldRaw = localStorage.getItem('pdl_v5');
+        if (oldRaw) {
+          const old = JSON.parse(oldRaw);
+          if ((old.passes||[]).length > 0) {
+            const chantier = _newChantierObj((old.cfg && old.cfg.chantier) || 'Chantier 1');
+            chantier.operateur = (old.cfg && old.cfg.operateur) || '';
+            chantier.date      = (old.cfg && old.cfg.date) || today();
+            if (old.cfg) {
+              chantier.cfg.profMax    = old.cfg.profMax    || chantier.cfg.profMax;
+              chantier.cfg.refusSeuil = old.cfg.refusSeuil || chantier.cfg.refusSeuil;
+              chantier.cfg.M  = old.cfg.M  || chantier.cfg.M;
+              chantier.cfg.h  = old.cfg.h  || chantier.cfg.h;
+              chantier.cfg.Mg = old.cfg.Mg || chantier.cfg.Mg;
+              chantier.cfg.Mt = old.cfg.Mt || chantier.cfg.Mt;
+              chantier.cfg.Mp = old.cfg.Mp || chantier.cfg.Mp;
+              chantier.cfg.A  = old.cfg.A  || chantier.cfg.A;
+              chantier.cfg.Lt = old.cfg.Lt || chantier.cfg.Lt;
+            }
+            const sondage = _newSondageObj((old.cfg && old.cfg.sondage) || 'P1');
+            sondage.passes       = old.passes || [];
+            sondage.coups        = old.coups  || 0;
+            sondage.tiges        = old.tiges  || 2;
+            sondage.gps          = old.gps    || null;
+            sondage.niveauEau    = (old.niveauEau!==undefined) ? old.niveauEau : null;
+            sondage.cote         = (old.cote!==undefined) ? old.cote : null;
+            sondage.observations = old.observations || '';
+            sondage.photos       = Array.isArray(old.photos) ? old.photos : [];
+            chantier.sondages = [sondage];
+            chantier.activeId = sondage.id;
+            APP.chantiers.push(chantier);
+            APP.activeChantierId = chantier.id;
+          }
+        }
+      } catch(e) {}
+    }
+  }
+
+  // 4) S'assurer qu'il existe au moins un chantier, avec au moins un sondage actif
+  if (!APP.chantiers.length) newChantier('Chantier 1');
+  if (!APP.activeChantierId || !_activeChantier()) APP.activeChantierId = APP.chantiers[0].id;
+
+  _setActiveChantier(APP.activeChantierId);
+  if (!DB.sondages.length) newSondage('P1');
+  if (!DB.activeId || !_activeSondage()) _setActive(DB.sondages[0].id);
+
+  audioCfg();                 // garantit la présence de la config micro
+  capteurCfg();               // idem pour la config capteur
+  syncFields(); render();
+  syncAudioFields(); _audioUpdateUI();
+  syncCapteurFields();
+}
+
+// Sauvegarde différée : sérialiser toute la base (photos incluses) à chaque coup
+// détecté serait trop lourd. On regroupe les écritures rapprochées.
+let _saveTimer = null;
+function saveDebounced(ms) {
+  if (_saveTimer) clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => { _saveTimer = null; save(); }, ms || 1200);
+}
+function saveFlush() {
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; save(); }
+}
+
+function save() {
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  try {
+    // Nettoyer les proxies avant sérialisation
+    const appToSave = JSON.parse(JSON.stringify(APP, (k,v) => k === '_proxied' ? undefined : v));
+    localStorage.setItem('pdl_v8', JSON.stringify(appToSave));
+    document.getElementById('save-status').textContent =
+      'Sauvegardé ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  } catch(e) { document.getElementById('save-status').textContent = '⚠ Erreur'; }
+}
+
+function switchSondage(id) {
+  _audioPauseOnSwitch();
+  _setActive(id);
+  save(); syncFields(); render();
+  showTab('saisie');
+}
+
+// Changer de sondage/chantier pendant l'écoute compterait les coups sur le
+// mauvais essai : on met le micro en pause, à l'opérateur de le relancer.
+function _audioPauseOnSwitch() {
+  if (typeof _au !== 'undefined' && _au.running && !_au.paused) {
+    _au.paused = true; _au.count = 0;
+    saveFlush(); _audioUpdateUI();
+  }
+}
+
+function switchChantier(id) {
+  if (!APP || id === APP.activeChantierId) return;
+  _audioPauseOnSwitch();
+  _setActiveChantier(id);
+  if (typeof resetMap !== 'undefined') resetMap();
+  save(); syncFields(); render();
+  showTab('saisie');
+}
+
+// ══ HELPERS ═══════════════════════════════════════════════════════════
+function tigesM(n) { return (n * (S.cfg.Lt || 0.5)).toFixed(2); }
+// Profondeur courante = fin de la dernière passe.
+// Sans capteur pilote, chaque passe fait 10 cm et on retombe exactement sur
+// l'ancien calcul (nb × 10). Avec le pilotage, les passes ont leur hauteur
+// réelle et la profondeur suit.
+function depth() {
+  if (!S.passes.length) return 0;
+  const dernier = S.passes[S.passes.length - 1];
+  return (typeof dernier.d1 === 'number') ? dernier.d1 : S.passes.length * 10;
+}
+
+// Hauteur d'une passe pour la grille, en cm
+function hPasse(p) {
+  return (p && typeof p.h === 'number' && p.h > 0) ? p.h : 10;
+}
+
+// Recalcule les profondeurs en chaîne après une suppression ou une édition
+function rechainerPasses() {
+  let cum = 0;
+  S.passes.forEach(p => {
+    const h = hPasse(p);
+    p.d0 = Math.round(cum * 10) / 10;
+    cum += h;
+    p.d1 = Math.round(cum * 10) / 10;
+  });
+}
+
+// ══ qd FORMULA ════════════════════════════════════════════════════════
+// eMm : enfoncement réellement mesuré de la passe, en millimètres.
+// Sans capteur (ou passe complète), on garde les 10 cm de la norme.
+function calcQd(N, n, eMm) {
+  if (!N || N <= 0) return null;
+  const { M, h, Mg, Mt, Mp, A } = S.cfg;
+  const A_m2 = A / 10000;
+  const e_m  = (eMm && eMm > 0) ? (eMm / 1000) : 0.10;
+  try {
+    const qd = (M * 9.81 * h) / (A_m2 * e_m / N) * (M / (M + Mg + Mp + n * Mt)) / 1e6;
+    return isFinite(qd) && qd > 0 ? qd : null;
+  } catch(e) { return null; }
+}
+
+// ══ DEUX SÉRIES EN PARALLÈLE ══════════════════════════════════════════
+// SÉRIE NORMALISÉE — la référence NF P 94-115 : passes de 10 cm fixes,
+//   qd calculé sur e = 0,10 m. C'est ce qui part dans les rapports et les
+//   courbes. Le capteur ne la modifie JAMAIS.
+// SÉRIE MESURÉE — enfoncement réel relevé par le capteur à fil, e/N réel,
+//   et le qd qui en découle. Elle existe à côté, pour comparaison.
+//
+// Les deux cohabitent : on ne remplace rien, on met en vis-à-vis.
+
+// --- Série normalisée ---
+function qdPasse(p) {
+  if (!p) return null;
+  return calcQd(p.c, p.n);                       // toujours 10 cm
+}
+function profPassesCm(passes) {
+  return (passes || []).length * 10;             // grille de la norme
+}
+
+// --- Série mesurée (null si le capteur n'était pas connecté) ---
+function qdMesure(p) {
+  if (!p || !(p.e > 0)) return null;
+  return calcQd(p.c, p.n, p.e);                  // enfoncement réel
+}
+function eNPasse(p) {                            // mm enfoncés par coup
+  return (p && p.e > 0 && p.c > 0) ? (p.e / p.c) : null;
+}
+function hauteurMesureeCm(p) {
+  return (p && p.e > 0) ? (p.e / 10) : null;
+}
+// Profondeur cumulée d'après les mesures. Les passes sans mesure comptent
+// pour leurs 10 cm nominaux. Retourne null si aucune passe n'est mesurée.
+function profMesureeCm(passes) {
+  let t = 0, mesuree = false;
+  (passes || []).forEach(p => {
+    if (p.e > 0) { t += p.e / 10; mesuree = true; }
+    else t += 10;
+  });
+  return mesuree ? t : null;
+}
+// Y a-t-il au moins une passe mesurée ?
+function aDesMesures(passes) {
+  return (passes || []).some(p => p.e > 0);
+}
+
+// ══ COUP ACTIONS ══════════════════════════════════════════════════════
+function addCoup(d) {
+  if (depth() >= S.cfg.profMax) return;
+  const avant = S.coups;
+  S.coups = Math.max(0, S.coups + d);
+  const delta = S.coups - avant;
+  // Le capteur suit les corrections manuelles comme les coups détectés
+  if (delta > 0) _capteurNoterCoup(delta);
+  else if (delta < 0) _capteurRetirerCoup(-delta);
+  save(); render();
+}
+function resetCoup() {
+  S.coups = 0; _audioResetCount();
+  if (typeof _cap !== 'undefined') _cap.posCoups = [];
+  save(); render();
+}
+
+// L'origine du capteur suit la passe en cours, comme le compteur de coups
+function _capteurResetRef() {
+  if (typeof _cap === 'undefined') return;
+  _cap.ref = _cap.mm;
+  _cap.seuilAtteint = false;
+  _cap.posCoups = [];        // sinon la passe suivante hérite des coups précédents
+  if (typeof renderCapteur === 'function') renderCapteur();
+}
+
+// Le compteur « coups détectés » suit la passe en cours (comme S.coups)
+function _audioResetCount() {
+  if (typeof _au === 'undefined') return;
+  _au.count = 0; _au.armed = true;
+  const ac = document.getElementById('audio-count'); if (ac) ac.textContent = '0';
+}
+function setCoupManual() {
+  const v = prompt('Nombre de coups :', S.coups);
+  if (v !== null) {
+    const n = parseInt(v);
+    if (!isNaN(n) && n >= 0) {
+      S.coups = n;
+      if (typeof _cap !== 'undefined') _capteurAjusterCoups(n);
+      save(); render();
+    }
+  }
+}
+
+function validerPasse() {
+  if (depth() >= S.cfg.profMax) { alert('Profondeur maximale atteinte.'); return; }
+  const avant = depth();                       // profondeur avant cette passe
+  const h = hauteurPasseValidee();
+  const p = { d0:avant, d1:Math.round((avant+h)*10)/10, h:h,
+              c:S.coups, r:false, n:S.tiges, t:new Date().toISOString() };
+  _capteurAnnoterPasse(p);
+  S.passes.push(p);
+  S.coups = 0; _audioResetCount(); _capteurResetRef(); save(); render();
+
+  // Alerte d'ajout de tige, 10 cm avant la fin du train.
+  // On compare les profondeurs RÉELLES avant et après la passe : avec le
+  // pilotage du capteur une passe peut faire 26 cm et sauter par-dessus le
+  // seuil. L'ancien test « depth() − 10 » supposait des passes de 10 cm et
+  // manquait alors l'alerte définitivement.
+  const apres = depth();
+  const Lt = S.cfg.Lt || 0.5;
+  const seuilTigeCm = Math.round(S.tiges * Lt * 100 - 10);
+  if (seuilTigeCm > 0 && apres >= seuilTigeCm && avant < seuilTigeCm) {
+    const depasse = apres > S.tiges * Lt * 100;
+    if (confirm('Profondeur : ' + (apres/100).toFixed(2) + ' m atteinte.\n' +
+                (depasse
+                  ? '⚠ Le train de ' + S.tiges + ' tiges (' + (S.tiges*Lt).toFixed(2) + ' m) est dépassé.\n'
+                  : 'Il reste moins de 10 cm de tige.\n') +
+                '\nModifier les tiges ?')) {
+      openTigesModal();
+    }
+  }
+}
+
+function marquerRefus() {
+  if (!confirm('Marquer un REFUS à ' + depth() + ' cm ?')) return;
+  const h = hauteurPasseValidee();
+  const p = { d0:depth(), d1:Math.round((depth()+h)*10)/10, h:h,
+              c:S.coups, r:true, n:S.tiges, t:new Date().toISOString() };
+  _capteurAnnoterPasse(p);
+  S.passes.push(p);
+  S.coups = 0; _audioResetCount(); _capteurResetRef(); save(); render();
+}
+
+// ══ TIGES MODAL (depuis bloc tiges en saisie) ══════════════════════════
+function openTigesModal() {
+  tigesModalTemp = S.tiges;
+  // Set "Actuel" reference values (fixed during editing)
+  const cv = document.getElementById('tiges-current-val'); if (cv) cv.textContent = S.tiges;
+  const cm = document.getElementById('tiges-current-m');   if (cm) cm.textContent = tigesM(S.tiges) + ' m';
+  updateTigesModalUI();
+  document.getElementById('tiges-modal').classList.remove('hidden');
+}
+function adjustTigesModal(delta) {
+  tigesModalTemp = Math.max(0, tigesModalTemp + delta);
+  updateTigesModalUI();
+}
+function updateTigesModalUI() {
+  document.getElementById('tiges-modal-val').textContent = tigesModalTemp;
+  document.getElementById('tiges-modal-m').textContent   = tigesM(tigesModalTemp) + ' m';
+  // Delta indicator
+  const delta = tigesModalTemp - S.tiges;
+  const Lt = S.cfg.Lt || 0.5;
+  const deltaEl = document.getElementById('tiges-delta');
+  if (deltaEl) {
+    deltaEl.classList.remove('up','down');
+    if (delta === 0) {
+      deltaEl.innerHTML = '&nbsp;';
+    } else {
+      const sign = delta > 0 ? '+' : '−';
+      const plural = Math.abs(delta) > 1 ? 's' : '';
+      deltaEl.textContent = sign + Math.abs(delta) + ' tige' + plural + '  ·  ' + sign + Math.abs(delta * Lt).toFixed(2) + ' m';
+      deltaEl.classList.add(delta > 0 ? 'up' : 'down');
+    }
+  }
+  const fm = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' m';
+  const m1 = document.getElementById('tig-sub-m1'); if (m1) m1.textContent = fm(-Lt);
+  const p1 = document.getElementById('tig-sub-p1'); if (p1) p1.textContent = fm(Lt);
+  const m2 = document.getElementById('tig-sub-m2'); if (m2) m2.textContent = fm(-2*Lt);
+  const p2 = document.getElementById('tig-sub-p2'); if (p2) p2.textContent = fm(2*Lt);
+}
+function saveTigesModal() {
+  // Ajouter une tige fait remonter la tête : l'origine du capteur n'a plus
+  // de sens, on la reprend sur la position courante.
+  if (S.tiges !== tigesModalTemp) _capteurResetRef();
+  S.tiges = tigesModalTemp; save(); render(); closeTigesModalDirect();
+}
+function closeTigesModal(e) { if (e.target.id === 'tiges-modal') closeTigesModalDirect(); }
+function closeTigesModalDirect() { document.getElementById('tiges-modal').classList.add('hidden'); }
+
+// ══ EDIT MODAL ════════════════════════════════════════════════════════
+function openEditModal(idx) {
+  editIdx = idx;
+  const p = S.passes[idx];
+  const qd = qdPasse(p);
+  editTigesTemp = p.n;
+
+  document.getElementById('edit-modal-sub').textContent =
+    'Profondeur : ' + p.d0 + '–' + p.d1 + ' cm' + (qd ? '  ·  qd = ' + qd.toFixed(3) + ' MPa' : '');
+  document.getElementById('modal-coups').value  = p.c;
+  document.getElementById('modal-refus').checked = p.r;
+  const noteEl = document.getElementById('modal-note');
+  if (noteEl) noteEl.value = p.note || '';
+
+  // How many passes will be affected
+  const affected = S.passes.length - idx;
+  document.getElementById('tiges-prop-note').textContent =
+    'Modifier ici propagera le changement sur ' + affected + ' passe(s) (cette passe + les suivantes)';
+
+  updateEditTigesUI();
+  remplirMesuresModal(p);
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+
+// Détail des mesures d'une passe : les deux séries en vis-à-vis,
+// puis l'enfoncement coup par coup.
+function remplirMesuresModal(p) {
+  const box = document.getElementById('modal-mesures');
+  if (!box) return;
+  if (!p || !(p.e > 0)) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+
+  const qdN = qdPasse(p), qdM = qdMesure(p), eN = eNPasse(p);
+  const res = document.getElementById('modal-mesures-resume');
+  if (res) {
+    res.innerHTML =
+      'Enfoncement mesuré : <strong>' + p.e.toFixed(1) + ' mm</strong>' +
+        (p.part ? ' <span style="color:var(--orange)">(passe partielle)</span>' : '') + '<br>' +
+      'Enfoncement par coup : <strong>' + (eN !== null ? eN.toFixed(2) + ' mm' : '—') + '</strong><br>' +
+      '<span style="color:var(--text2)">qd normalisé (10 cm)</span> : ' +
+        (qdN !== null ? qdN.toFixed(2) + ' MPa' : '—') + '<br>' +
+      '<span style="color:var(--text2)">qd mesuré</span> : ' +
+        (qdM !== null ? qdM.toFixed(2) + ' MPa' : '—');
+  }
+
+  const det = document.getElementById('modal-mesures-coups');
+  if (!det) return;
+  const eb = p.eb || [];
+  if (!eb.length) { det.innerHTML = ''; return; }
+  let h = '<table><tr><th>Coup</th><th>Enfoncement (mm)</th><th>Cumul (mm)</th></tr>';
+  let cum = 0;
+  eb.forEach((v, i) => {
+    cum += v;
+    h += '<tr><td>' + (i + 1) + '</td><td>' + v.toFixed(1) + '</td><td>' + cum.toFixed(1) + '</td></tr>';
+  });
+  det.innerHTML = h + '</table>';
+}
+
+function adjustEditTiges(delta) {
+  editTigesTemp = Math.max(0, editTigesTemp + delta);
+  updateEditTigesUI();
+}
+
+function updateEditTigesUI() {
+  document.getElementById('tiges-current-display').innerHTML =
+    'Tiges : <strong>' + editTigesTemp + '</strong> = ' + tigesM(editTigesTemp) + ' m';
+}
+
+function saveRow() {
+  if (editIdx < 0) return;
+  const n = parseInt(document.getElementById('modal-coups').value);
+  if (isNaN(n) || n < 0) { alert('Valeur invalide.'); return; }
+
+  // Update coups + refus + note for this pass
+  S.passes[editIdx].c = n;
+  S.passes[editIdx].r = document.getElementById('modal-refus').checked;
+  const noteVal = document.getElementById('modal-note');
+  S.passes[editIdx].note = noteVal ? (noteVal.value || '').trim() : '';
+
+  // Propagate tiges change from editIdx onwards
+  const oldTiges = S.passes[editIdx].n;
+  if (editTigesTemp !== oldTiges) {
+    const delta = editTigesTemp - oldTiges;
+    for (let i = editIdx; i < S.passes.length; i++) {
+      S.passes[i].n = Math.max(0, S.passes[i].n + delta);
+    }
+    // Also update current tiges counter if we're at the end
+    if (editIdx === S.passes.length - 1 || S.passes.length === 0) {
+      S.tiges = editTigesTemp;
+    } else {
+      // Update current tiges to match the last pass + delta
+      S.tiges = Math.max(0, S.tiges + delta);
+    }
+  }
+
+  save(); render(); closeEditModalDirect();
+}
+
+function deleteRow() {
+  if (editIdx < 0) return;
+  const p = S.passes[editIdx];
+  if (!confirm('Supprimer la passe ' + p.d0 + '–' + p.d1 + ' cm ?')) return;
+  S.passes.splice(editIdx, 1);
+  rechainerPasses();
+  save(); render(); closeEditModalDirect();
+}
+
+function closeEditModal(e) { if (e.target.id === 'edit-modal') closeEditModalDirect(); }
+function closeEditModalDirect() { document.getElementById('edit-modal').classList.add('hidden'); editIdx = -1; }
+
+// ══ SORT ══════════════════════════════════════════════════════════════
+function toggleSort() {
+  sortDesc = !sortDesc;
+  const lbl = sortDesc ? '↓ Profond → Surface' : '↑ Surface → Profond';
+  document.getElementById('sort-btn-s').textContent = lbl;
+  document.getElementById('sort-btn-d').textContent = lbl;
+  render();
+}
+
+// ══ NIVEAU EAU ════════════════════════════════════════════════════════
+function saveEau(val) {
+  const v = parseFloat(val);
+  S.niveauEau = (!isNaN(v) && v >= 0) ? v : null;
+  save();
+}
+
+function saveCote(val) {
+  const v = parseFloat(val);
+  S.cote = isNaN(v) ? null : v;
+  save();
+}
+
+// ══ OBSERVATIONS ══════════════════════════════════════════════════════
+function saveObservations(text) {
+  S.observations = (text || '').trim();
+  save();
+}
+
+// ══ PHOTOS ════════════════════════════════════════════════════════════
+function compressImage(file, maxW, quality) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const ratio = Math.min(1, maxW / img.width);
+        const w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Image illisible'));
+      img.src = ev.target.result;
+    };
+    fr.onerror = () => reject(new Error('Lecture fichier échouée'));
+    fr.readAsDataURL(file);
+  });
+}
+
+async function addPhotos(fileList) {
+  if (!fileList || !fileList.length) return;
+  for (const f of fileList) {
+    if (!f.type || !f.type.startsWith('image/')) continue;
+    try {
+      const dataUrl = await compressImage(f, 1280, 0.7);
+      if (!S.photos) S.photos = [];
+      S.photos.push({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2,7),
+        dataUrl: dataUrl,
+        caption: '',
+        ts: new Date().toISOString()
+      });
+      try { save(); } catch(e) {
+        S.photos.pop();
+        alert('Espace de stockage saturé. Photo non ajoutée.\nSupprimez quelques photos avant d\'en ajouter.');
+        break;
+      }
+    } catch(e) {
+      alert('Erreur lors de l\'ajout de la photo : ' + e.message);
+    }
+  }
+  document.getElementById('photo-input').value = '';
+  renderPhotos();
+}
+
+function deletePhoto(id) {
+  if (!confirm('Supprimer cette photo ?')) return;
+  S.photos = (S.photos || []).filter(p => p.id !== id);
+  save(); renderPhotos();
+}
+
+function setPhotoCaption(id, caption) {
+  const p = (S.photos || []).find(p => p.id === id);
+  if (p) { p.caption = (caption || '').trim(); save(); }
+}
+
+function viewPhoto(id) {
+  const p = (S.photos || []).find(p => p.id === id);
+  if (!p) return;
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write(
+    '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo PDL</title></head>' +
+    '<body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;">' +
+    '<img src="' + p.dataUrl + '" style="max-width:100%;max-height:100vh;display:block;">' +
+    '</body></html>'
+  );
+}
+
+function renderPhotos() {
+  const grid = document.getElementById('photos-grid');
+  if (!grid) return;
+  const photos = S.photos || [];
+  if (!photos.length) { grid.innerHTML = ''; return; }
+  grid.innerHTML = photos.map(p => {
+    const cap = (p.caption || '').replace(/"/g, '&quot;');
+    return '<div class="photo-item">' +
+      '<img src="' + p.dataUrl + '" onclick="viewPhoto(\'' + p.id + '\')" alt="">' +
+      '<button class="photo-del" onclick="deletePhoto(\'' + p.id + '\')">✕</button>' +
+      '<input type="text" class="photo-caption" placeholder="Légende…" value="' + cap + '" onchange="setPhotoCaption(\'' + p.id + '\', this.value)">' +
+      '</div>';
+  }).join('');
+}
+
+// ══ CAPTEUR DE PROFONDEUR (Bluetooth BLE) ═════════════════════════════
+// Le capteur n'envoie qu'une position. Le comptage des coups reste
+// entièrement dans l'app : une correction de faux coup est locale et
+// instantanée, sans aller-retour avec le module.
+//
+// Web Bluetooth n'existe que sur Chrome/Android. Sur iPhone l'app
+// fonctionne normalement, seule cette carte reste inactive.
+
+const BLE_SERVICE  = 'b7e3f000-5a1c-4f2e-9d3b-7c8a1e6f4d20';
+const BLE_POSITION = 'b7e3f001-5a1c-4f2e-9d3b-7c8a1e6f4d20';
+const BLE_COMMANDE = 'b7e3f002-5a1c-4f2e-9d3b-7c8a1e6f4d20';
+
+const CAP_DEFAUTS = { seuil: 100, auto: false, pilote: false };   // seuil en mm
+
+function capteurCfg() {
+  if (!APP.capteurCfg) APP.capteurCfg = Object.assign({}, CAP_DEFAUTS);
+  for (const k in CAP_DEFAUTS) {
+    if (APP.capteurCfg[k] === undefined || APP.capteurCfg[k] === null) {
+      APP.capteurCfg[k] = CAP_DEFAUTS[k];
+    }
+  }
+  return APP.capteurCfg;
+}
+
+let _cap = {
+  device:null, server:null, charPos:null, charCmd:null,
+  connected:false, connecting:false,
+  mm:0,                 // position absolue renvoyée par le module
+  ratio:0, ads:false,
+  ref:0,                // origine de la passe en cours
+  seuilAtteint:false,   // évite de redéclencher en boucle
+  lastSeen:0,
+  posCoups:[],          // position relevée à chaque coup de la passe en cours
+  tCoup:0               // horodatage du dernier coup, pour juger sa stabilité
+};
+
+// ── Enfoncement par coup ──────────────────────────────────────────────
+// À chaque coup on mémorise la position AVANT que l'enfoncement de ce
+// coup ait eu lieu. L'enfoncement du coup k se déduit donc de la position
+// relevée au coup suivant :
+//
+//     enfoncement(k) = position(k+1) − position(k)
+//     enfoncement(dernier) = position actuelle − position(dernier)
+//
+// Aucune temporisation n'est nécessaire : quand le coup suivant arrive,
+// le mouvement du précédent est terminé depuis longtemps. C'est plus
+// robuste qu'une fenêtre de mesure calée sur un délai fixe.
+
+// Cadence de frappe constatée sur le terrain : au plus un coup toutes les
+// 0,5 s. On considère donc l'enfoncement d'un coup terminé après 300 ms
+// sans nouveau coup — il reste 200 ms de marge avant le suivant.
+// Sans cela le dernier coup n'apparaissait qu'à l'arrivée du suivant.
+const COUP_STABLE_MS = 300;
+
+function _capteurNoterCoup(n) {
+  if (!_cap.connected) return;
+  const k = Math.max(1, n || 1);
+  for (let i = 0; i < k; i++) _cap.posCoups.push(_cap.mm);
+  _cap.tCoup = Date.now();
+}
+
+// Le dernier coup est-il stabilisé ?
+function _capteurDernierCoupStable() {
+  return _cap.posCoups.length > 0 && _cap.tCoup > 0 &&
+         (Date.now() - _cap.tCoup) >= COUP_STABLE_MS;
+}
+
+function _capteurRetirerCoup(n) {
+  const k = Math.max(1, n || 1);
+  for (let i = 0; i < k && _cap.posCoups.length; i++) _cap.posCoups.pop();
+}
+
+// Aligne le tableau sur un nombre de coups fixé à la main
+function _capteurAjusterCoups(nb) {
+  if (!_cap.connected) { _cap.posCoups = []; return; }
+  while (_cap.posCoups.length > nb) _cap.posCoups.pop();
+  while (_cap.posCoups.length < nb) _cap.posCoups.push(_cap.mm);
+}
+
+// Enfoncements successifs, en mm arrondis au dixième
+function _capteurEnfoncementsParCoup() {
+  const p = _cap.posCoups;
+  const out = [];
+  for (let i = 0; i < p.length; i++) {
+    const fin = (i + 1 < p.length) ? p[i + 1] : _cap.mm;
+    out.push(Math.round((fin - p[i]) * 10) / 10);
+  }
+  return out;
+}
+
+// Enfoncement du coup en cours, pour l'affichage direct
+function _capteurDernierCoupMm() {
+  if (!_cap.connected || !_cap.posCoups.length) return null;
+  return _cap.mm - _cap.posCoups[_cap.posCoups.length - 1];
+}
+
+// Ajoute les mesures à une passe au moment de sa validation.
+// Sans capteur connecté, la passe reste strictement identique à avant :
+// aucun champ ajouté, aucun comportement modifié.
+function _capteurAnnoterPasse(p) {
+  if (typeof _cap === 'undefined' || !_cap.connected) return;
+  const e = Math.round(capteurEnfoncement() * 10) / 10;   // total mesuré, mm
+  if (!isFinite(e)) return;
+  p.e  = e;
+  p.eb = _capteurEnfoncementsParCoup();                   // détail par coup
+  // Passe non standard : hauteur mesurée s'écartant de la tranche nominale,
+  // trop courte (arrêt, refus) comme trop longue (sol très mou, cavité).
+  const seuil = capteurCfg().seuil;
+  p.part = (e < seuil * 0.95) || (e > seuil * 1.05);
+}
+
+function bleDispo() {
+  return (typeof navigator !== 'undefined') && !!navigator.bluetooth;
+}
+
+// Enfoncement depuis le début de la passe courante
+function capteurEnfoncement() { return _cap.mm - _cap.ref; }
+
+async function bleToggle() {
+  if (_cap.connected) { bleDisconnect(); return; }
+  await bleConnect();
+}
+
+async function bleConnect() {
+  if (!bleDispo()) {
+    alert("Bluetooth non disponible sur ce navigateur.\n\n" +
+          "Web Bluetooth fonctionne sur Chrome sous Android. " +
+          "Safari (iPhone/iPad) ne le prend pas en charge — le reste de " +
+          "l'application fonctionne normalement.");
+    return;
+  }
+  const btn = document.getElementById('cap-btn');
+  try {
+    _cap.connecting = true;
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Recherche…'; }
+
+    _cap.device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [BLE_SERVICE] }]
+    });
+    _cap.device.addEventListener('gattserverdisconnected', bleOnDisconnect);
+
+    _cap.server  = await _cap.device.gatt.connect();
+    const svc    = await _cap.server.getPrimaryService(BLE_SERVICE);
+    _cap.charPos = await svc.getCharacteristic(BLE_POSITION);
+    _cap.charCmd = await svc.getCharacteristic(BLE_COMMANDE);
+
+    _cap.charPos.addEventListener('characteristicvaluechanged', bleOnData);
+    await _cap.charPos.startNotifications();
+
+    _cap.connected  = true;
+    _cap.connecting = false;
+    _cap.seuilAtteint = false;
+    _requestWakeLock();          // empêche la veille pendant la mesure
+    renderCapteur();
+  } catch(e) {
+    _cap.connecting = false;
+    _cap.connected  = false;
+    if (!e || e.name !== 'NotFoundError') {      // NotFoundError = annulation
+      alert("Connexion au capteur impossible.\n\n" + ((e && e.message) || e));
+    }
+    renderCapteur();
+  }
+}
+
+function bleDisconnect() {
+  try {
+    if (_cap.device && _cap.device.gatt && _cap.device.gatt.connected) {
+      _cap.device.gatt.disconnect();
+    }
+  } catch(e) {}
+  bleOnDisconnect();
+}
+
+function bleOnDisconnect() {
+  _cap.connected = false;
+  _cap.charPos = null; _cap.charCmd = null; _cap.server = null;
+  renderCapteur();
+}
+
+function bleOnData(ev) {
+  const dv = ev.target.value;
+  if (!dv || dv.byteLength < 9) return;
+  _cap.mm    = dv.getFloat32(0, true);
+  _cap.ratio = dv.getFloat32(4, true);
+  _cap.ads   = (dv.getUint8(8) & 0x01) === 0x01;
+  _cap.lastSeen = Date.now();
+  renderCapteur();
+  // Le tableau ne se reconstruit que si le nombre de lignes change : c'est
+  // ce qui fait apparaître le dernier coup dès qu'il est stabilisé, sans
+  // reconstruire cent lignes vingt fois par seconde.
+  renderCoupsTables();
+  renderChartLive();        // la courbe suit l'enfoncement en direct
+  capteurVerifierSeuil();
+}
+
+// Envoi d'une commande au module (1=MIN, 2=MAX, 3=tare, 4=effacer)
+async function bleCmd(code) {
+  if (!_cap.connected || !_cap.charCmd) {
+    alert('Capteur non connecté.');
+    return;
+  }
+  try {
+    await _cap.charCmd.writeValue(new Uint8Array([code]));
+    const msg = { 1:'Point bas enregistré.', 2:'Point haut enregistré.',
+                  3:'Tare effectuée.', 4:'Calibration effacée.' }[code] || 'Commande envoyée.';
+    const el = document.getElementById('cfg-cap-state');
+    if (el) el.textContent = msg;
+  } catch(e) {
+    alert('Envoi impossible : ' + ((e && e.message) || e));
+  }
+}
+
+// ── Origine de la passe ───────────────────────────────────────────────
+// Remise à zéro logicielle : l'app garde sa propre référence, le module
+// n'est pas sollicité. C'est ce qui rend l'opération instantanée.
+function capteurRef() {
+  _cap.ref = _cap.mm;
+  _cap.seuilAtteint = false;
+  renderCapteur();
+}
+
+// ── Pilotage de la profondeur par le capteur ──────────────────────────
+// Désactivé : chaque passe vaut 10 cm, comme la norme le prévoit.
+// Activé : la passe prend sa hauteur réellement mesurée. Utile quand le
+// terrain ne se laisse pas découper en tranches de 10 cm — sol très mou,
+// cavité, remblai lâche, où un seul coup peut franchir plusieurs tranches.
+function hauteurPasseValidee() {
+  const c = capteurCfg();
+  if (!c.pilote) return 10;
+  if (typeof _cap === 'undefined' || !_cap.connected) return 10;
+  const mm = capteurEnfoncement();
+  if (!(mm > 0)) return 10;
+  return Math.round(mm / 10 * 10) / 10;         // mm -> cm, au dixième
+}
+
+function togglePilote() {
+  const c = capteurCfg();
+  c.pilote = !c.pilote;
+  save(); render(); syncCapteurFields();
+}
+
+// Nombre de tranches de 10 cm franchies par la passe en cours
+function tranchesFranchies() {
+  if (typeof _cap === 'undefined' || !_cap.connected) return 0;
+  return Math.floor(capteurEnfoncement() / capteurCfg().seuil);
+}
+
+function capteurTare() {
+  if (!_cap.connected) { alert('Capteur non connecté.'); return; }
+  bleCmd(3);
+  _cap.ref = 0;
+  _cap.seuilAtteint = false;
+}
+
+function capteurVerifierSeuil() {
+  if (!_cap.connected) return;
+  const c = capteurCfg();
+  const e = capteurEnfoncement();
+  if (e < c.seuil) { if (e < c.seuil * 0.8) _cap.seuilAtteint = false; return; }
+  if (_cap.seuilAtteint) return;
+  _cap.seuilAtteint = true;
+  // Une passe sans aucun coup n'a pas de sens : sans ce garde-fou, déplacer
+  // la tige micro éteint créerait des passes vides tous les 10 cm.
+  if (c.auto && S.coups > 0) validerPasse();
+  else if (navigator.vibrate) { try { navigator.vibrate([40,60,40]); } catch(e2) {} }
+}
+
+// ── Affichage ─────────────────────────────────────────────────────────
+function renderCapteur() {
+  const c   = capteurCfg();
+  const btn = document.getElementById('cap-btn');
+  const st  = document.getElementById('cap-status');
+  const mm  = document.getElementById('cap-mm');
+  const fil = document.getElementById('cap-fill');
+  const bar = document.getElementById('cap-bar');
+  const sub = document.getElementById('cap-sub');
+  const hint= document.getElementById('cap-hint');
+
+  if (btn) {
+    btn.disabled = false;
+    btn.classList.toggle('on', _cap.connected);
+    btn.textContent = _cap.connected ? '⛔ Déconnecter' : '🔗 Connecter le capteur';
+  }
+  if (st) {
+    st.classList.remove('on','err');
+    if (_cap.connected)      { st.textContent = '● Connecté'; st.classList.add('on'); }
+    else if (!bleDispo())    { st.textContent = 'Indisponible'; st.classList.add('err'); }
+    else                     { st.textContent = 'Non connecté'; }
+  }
+
+  const e = _cap.connected ? capteurEnfoncement() : null;
+  if (mm)  mm.textContent = (e === null) ? '—' : e.toFixed(1);
+  const pct = (e === null) ? 0 : Math.max(0, Math.min(100, (e / c.seuil) * 100));
+  if (fil) fil.style.width = pct + '%';
+  if (bar) bar.classList.toggle('done', e !== null && e >= c.seuil);
+
+  // La profondeur en tête d'écran suit la tige en direct sous pilotage
+  if (typeof renderProfondeur === 'function') renderProfondeur();
+
+  // Même barre, répétée sous « Couche N° » dans le bloc Profondeur & Tiges
+  const bc = document.getElementById('cap-bar-couche');
+  if (bc) {
+    bc.classList.toggle('hidden', !_cap.connected);
+    const f2 = document.getElementById('cap-fill2');
+    const m2 = document.getElementById('cap-mm2');
+    const s2 = document.getElementById('cap-seuil2');
+    if (f2) f2.style.width = pct + '%';
+    if (m2) m2.textContent = (e === null) ? '—' : e.toFixed(0) + ' mm';
+    if (s2) s2.textContent = (c.seuil / 10).toFixed(0) + ' cm';
+    const b2 = bc.querySelector('.cap-bar');
+    if (b2) b2.classList.toggle('done', e !== null && e >= c.seuil);
+  }
+
+  // Bouton de pilotage et avertissement multi-tranches
+  const pb = document.getElementById('cap-pilote-btn');
+  if (pb) {
+    pb.textContent = '⛓ Le capteur pilote la profondeur : ' + (c.pilote ? 'OUI' : 'NON');
+    pb.style.background = c.pilote ? 'var(--green)' : '';
+    pb.style.color      = c.pilote ? '#fff' : '';
+  }
+  const pi = document.getElementById('cap-pilote-info');
+  if (pi) {
+    const tr = tranchesFranchies();
+    if (!c.pilote) {
+      pi.innerHTML = 'Chaque passe vaut 10 cm, comme la norme. Le capteur mesure sans rien changer.';
+    } else if (tr >= 2 && e !== null) {
+      pi.innerHTML = '<span style="color:var(--orange)">⚠ ' + (e/10).toFixed(1) + ' cm parcourus — ' +
+        tr + ' tranches de 10 cm franchies. La passe sera enregistrée en une seule ligne ' +
+        'de ' + (e/10).toFixed(1) + ' cm, ce qui est la façon correcte de noter un sol très mou.</span>';
+    } else {
+      pi.innerHTML = 'La passe prendra sa hauteur réellement mesurée à la validation.';
+    }
+  }
+  if (sub) {
+    sub.textContent = (e !== null && e >= c.seuil)
+      ? '✓ ' + (c.seuil/10).toFixed(0) + ' cm atteints — passe complète'
+      : 'enfoncement depuis le début de la passe';
+  }
+  if (hint && !bleDispo()) {
+    hint.innerHTML = 'Bluetooth non pris en charge par ce navigateur.<br>' +
+                     'Utilisez Chrome sous Android ; sur iPhone la saisie manuelle reste disponible.';
+  }
+
+  // Enfoncement par coup
+  const der = document.getElementById('cap-dernier');
+  const moy = document.getElementById('cap-moy');
+  const dc  = _capteurDernierCoupMm();
+  if (der) der.textContent = (dc === null) ? '—' : dc.toFixed(1);
+  if (moy) {
+    const nb = _cap.posCoups.length;
+    moy.textContent = (!_cap.connected || nb === 0) ? '—' : (capteurEnfoncement() / nb).toFixed(1);
+  }
+
+  // Journal en direct : chaque coup mesuré depuis le début de la passe.
+  // Le dernier de la liste est le coup en cours — sa valeur grandit tant
+  // que la tige s'enfonce, et se fige à l'arrivée du coup suivant.
+  const live = document.getElementById('cap-coups-live');
+  if (live) {
+    if (!_cap.connected) {
+      live.innerHTML = '<span style="color:var(--text2)">Connectez le capteur pour mesurer chaque coup.</span>';
+    } else {
+      const eb = _capteurEnfoncementsParCoup();
+      if (!eb.length) {
+        live.innerHTML = '<span style="color:var(--text2)">En attente du premier coup…</span>';
+      } else {
+        const debut = Math.max(0, eb.length - 10);
+        const items = eb.slice(debut).map((v, i) => {
+          const num = debut + i + 1;
+          const encours = (debut + i === eb.length - 1);
+          return '<span style="white-space:nowrap;' +
+                 (encours ? 'color:var(--blue);font-weight:600;' : 'color:var(--text2);') + '">' +
+                 num + ':' + v.toFixed(1) + '</span>';
+        });
+        live.innerHTML = '<span style="color:var(--text2)">coups (mm) · </span>' +
+                         (debut > 0 ? '<span style="color:var(--text2)">… </span>' : '') +
+                         items.join('<span style="color:var(--border)"> · </span>');
+      }
+    }
+  }
+
+  // Onglet Config
+  const cs = document.getElementById('cfg-cap-state');
+  const cr = document.getElementById('cfg-cap-ratio');
+  const cf = document.getElementById('cfg-cap-fill');
+  if (cr) cr.textContent = _cap.connected ? _cap.ratio.toFixed(5) : '—';
+  if (cf) cf.style.width = (_cap.connected ? _cap.ratio * 100 : 0) + '%';
+  if (cs && _cap.connected && !cs.dataset.msg) {
+    cs.textContent = 'Capteur connecté · position absolue ' + _cap.mm.toFixed(1) + ' mm' +
+                     (_cap.ads ? ' · ADS1115' : ' · ADC interne');
+  } else if (cs && !_cap.connected) {
+    cs.textContent = 'Capteur non connecté';
+  }
+}
+
+function syncCapteurFields() {
+  const c = capteurCfg();
+  const a = document.getElementById('cfg-cap-auto');   if (a) a.checked = !!c.auto;
+  const s = document.getElementById('cfg-cap-seuil');  if (s) s.value   = c.seuil;
+  renderCapteur();
+}
+
+function saveCapteurCfg() {
+  const c = capteurCfg();
+  const a = document.getElementById('cfg-cap-auto');
+  const s = document.getElementById('cfg-cap-seuil');
+  if (a) c.auto  = !!a.checked;
+  if (s) c.seuil = Math.min(500, Math.max(10, parseInt(s.value) || CAP_DEFAUTS.seuil));
+  save(); syncCapteurFields();
+}
+
+// ══ COMPTAGE AUTOMATIQUE PAR MICRO ════════════════════════════════════
+// Principe : la frappe sur l'enclume est un transitoire large bande très bref.
+// On filtre les basses (vent, moteur, pas), on suit la crête d'amplitude et on
+// déclenche sur front montant au-dessus d'un seuil, avec hystérésis (évite de
+// re-déclencher sur la traîne du même coup) + temps de garde (anti-rebond).
+// Temps de garde à 300 ms : sur le terrain la cadence ne dépasse pas un coup
+// toutes les 0,5 s, donc tout ce qui arrive dans les 300 ms suivant une frappe
+// est forcément un rebond ou un écho, jamais un vrai coup. Élargir cette
+// fenêtre est le moyen le plus simple de supprimer les faux doublons.
+const AUDIO_DEFAULTS = { seuil:0.30, garde:300, hpf:1200, gain:1, vib:false };
+
+function audioCfg() {
+  if (!APP.audioCfg) APP.audioCfg = Object.assign({}, AUDIO_DEFAULTS);
+  for (const k in AUDIO_DEFAULTS) {
+    if (APP.audioCfg[k] === undefined || APP.audioCfg[k] === null) APP.audioCfg[k] = AUDIO_DEFAULTS[k];
+  }
+  return APP.audioCfg;
+}
+
+let _au = {
+  ctx:null, stream:null, src:null, hp:null, proc:null, sink:null, analyser:null, abuf:null,
+  useProc:true, running:false, paused:false, armed:true, lastHit:0,
+  peak:0, disp:0, count:0,
+  mode:'count',            // 'count' | 'ambient' | 'test'
+  calPeak:0, calCount:0, calTimer:null, uiRaf:null
+};
+
+async function audioStart() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert("Micro non disponible sur ce navigateur.\n\nL'app doit être servie en HTTPS (GitHub Pages) — sur iPhone, ouvrez-la depuis l'écran d'accueil.");
+    return false;
+  }
+  try {
+    if (!_au.ctx) _au.ctx = new AC();
+    // iOS : resume() doit partir du geste utilisateur, donc AVANT tout await
+    if (_au.ctx.state === 'suspended') { try { _au.ctx.resume(); } catch(e) {} }
+
+    if (!_au.stream) {
+      _au.stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,   // ces 3 traitements écrasent les transitoires
+          noiseSuppression: false,   // et fausseraient complètement la détection
+          autoGainControl: false,
+          channelCount: 1
+        }
+      });
+    }
+    if (_au.ctx.state === 'suspended') { try { await _au.ctx.resume(); } catch(e) {} }
+
+    if (!_au.src) _audioBuildGraph(); else _audioApplyCfg();
+
+    _au.running = true; _au.paused = false; _au.armed = true;
+    _au.lastHit = 0; _au.count = 0;
+    _audioUILoop();
+    _requestWakeLock();
+    _audioUpdateUI();
+    return true;
+  } catch(e) {
+    let msg = "Impossible d'accéder au micro.";
+    if (e && e.name === 'NotAllowedError')      msg += "\n\nAutorisation refusée. Activez le micro pour ce site dans les réglages.";
+    else if (e && e.name === 'NotFoundError')   msg += "\n\nAucun micro détecté.";
+    else if (e && e.name === 'NotReadableError')msg += "\n\nLe micro est déjà utilisé par une autre app.";
+    else if (e && e.message)                    msg += "\n\n" + e.message;
+    alert(msg);
+    _au.running = false; _audioUpdateUI();
+    return false;
+  }
+}
+
+function _audioBuildGraph() {
+  const c = audioCfg();
+  _au.src = _au.ctx.createMediaStreamSource(_au.stream);
+  _au.hp = _au.ctx.createBiquadFilter();
+  _au.hp.type = 'highpass';
+  _au.hp.frequency.value = Math.max(0, c.hpf);
+  _au.src.connect(_au.hp);
+
+  _au.useProc = typeof _au.ctx.createScriptProcessor === 'function';
+  if (_au.useProc) {
+    // ScriptProcessor : traite tous les échantillons, aucun coup ne passe entre
+    // deux rafraîchissements d'écran (contrairement à une boucle requestAnimationFrame).
+    _au.proc = _au.ctx.createScriptProcessor(1024, 1, 1);
+    _au.proc.onaudioprocess = _audioProcess;
+    _au.sink = _au.ctx.createGain();
+    _au.sink.gain.value = 0;            // sortie muette : pas de larsen
+    _au.hp.connect(_au.proc);
+    _au.proc.connect(_au.sink);
+    _au.sink.connect(_au.ctx.destination);
+  } else {
+    // Repli : détection depuis la boucle d'affichage
+    _au.analyser = _au.ctx.createAnalyser();
+    _au.analyser.fftSize = 1024;
+    _au.abuf = new Float32Array(_au.analyser.fftSize);
+    _au.hp.connect(_au.analyser);
+  }
+}
+
+function _audioApplyCfg() {
+  const c = audioCfg();
+  if (_au.hp) { try { _au.hp.frequency.value = Math.max(0, c.hpf); } catch(e) {} }
+}
+
+function _audioProcess(ev) {
+  if (!_au.running) return;
+  const buf = ev.inputBuffer.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const v = buf[i] < 0 ? -buf[i] : buf[i];
+    if (v > peak) peak = v;
+  }
+  _audioHandlePeak(peak);
+}
+
+function _audioHandlePeak(rawPeak) {
+  const c = audioCfg();
+  let peak = rawPeak * (c.gain || 1);
+  if (peak > 1) peak = 1;
+  _au.peak = peak;
+  if (peak > _au.disp) _au.disp = peak;
+  if (peak > _au.calPeak) _au.calPeak = peak;
+
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (peak >= c.seuil) {
+    if (_au.armed && (now - _au.lastHit) >= c.garde) {
+      _au.lastHit = now;
+      _au.armed = false;      // désarmé jusqu'à retombée sous l'hystérésis
+      _audioOnHit();
+    }
+  } else if (peak < c.seuil * 0.6) {
+    _au.armed = true;
+  }
+}
+
+function _audioOnHit() {
+  if (_au.mode === 'ambient') return;         // calibration silencieuse : on mesure seulement
+  if (_au.mode === 'test') { _au.calCount++; return; }
+  if (_au.paused) return;
+  if (depth() >= S.cfg.profMax) return;
+  S.coups++;
+  _au.count++;
+  _capteurNoterCoup(1);                             // relève la position pour ce coup
+  renderCapteur();                                  // journal visible immédiatement
+  renderCoupsTables();                              // le tableau suit sans validation
+  renderChartSiVisible();                           // et la courbe aussi
+  const cv = document.getElementById('coup-val');   if (cv) cv.textContent = S.coups;
+  const ac = document.getElementById('audio-count'); if (ac) ac.textContent = _au.count;
+  const c = audioCfg();
+  if (c.vib && navigator.vibrate) { try { navigator.vibrate(30); } catch(e) {} }
+  saveDebounced(1200);
+}
+
+// ── Boucle d'affichage (vumètre) ──────────────────────────────────────
+function _audioUILoop() {
+  if (_au.uiRaf) return;
+  const loop = () => {
+    if (!_au.running) { _au.uiRaf = null; _audioRenderLevel(); return; }
+    _au.uiRaf = requestAnimationFrame(loop);
+    if (!_au.useProc && _au.analyser) {
+      if (_au.analyser.getFloatTimeDomainData) {
+        _au.analyser.getFloatTimeDomainData(_au.abuf);
+        let peak = 0;
+        for (let i = 0; i < _au.abuf.length; i++) {
+          const v = _au.abuf[i] < 0 ? -_au.abuf[i] : _au.abuf[i];
+          if (v > peak) peak = v;
+        }
+        _audioHandlePeak(peak);
+      } else {
+        const b = new Uint8Array(_au.analyser.fftSize);
+        _au.analyser.getByteTimeDomainData(b);
+        let peak = 0;
+        for (let i = 0; i < b.length; i++) {
+          const v = Math.abs((b[i] - 128) / 128);
+          if (v > peak) peak = v;
+        }
+        _audioHandlePeak(peak);
+      }
+    }
+    _audioRenderLevel();
+  };
+  _au.uiRaf = requestAnimationFrame(loop);
+}
+
+function _audioRenderLevel() {
+  const c = audioCfg();
+  const pct = Math.min(100, Math.round(_au.disp * 100));
+  const thr = Math.min(100, Math.round(c.seuil * 100));
+  const lb = document.getElementById('level-bar');      if (lb) lb.style.width = pct + '%';
+  const cb = document.getElementById('cal-level-bar');  if (cb) cb.style.width = pct + '%';
+  const lt = document.getElementById('level-thr');      if (lt) lt.style.left = thr + '%';
+  const ct = document.getElementById('cal-level-thr');  if (ct) ct.style.left = thr + '%';
+  const cp = document.getElementById('cal-peak-val');   if (cp) cp.textContent = _au.running ? _au.disp.toFixed(3) : '—';
+  const ar = document.getElementById('audio-rate');
+  if (ar) ar.textContent = _au.running ? (_au.disp.toFixed(2) + ' / ' + c.seuil.toFixed(2)) : '—';
+  _au.disp *= 0.90;                 // retombée douce du vumètre
+  if (_au.disp < 0.001) _au.disp = 0;
+}
+
+// ── Contrôles ─────────────────────────────────────────────────────────
+async function audioToggle() {
+  if (!_au.running) {
+    _au.mode = 'count';
+    const btn = document.getElementById('audio-main-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Autorisation micro…'; }
+    await audioStart();
+    _audioUpdateUI();
+    return;
+  }
+  _au.paused = !_au.paused;
+  if (!_au.paused) { _au.armed = true; _au.lastHit = 0; }
+  else saveFlush();
+  _audioUpdateUI();
+}
+
+function audioStop() {
+  _au.running = false; _au.paused = false; _au.mode = 'count';
+  if (_au.calTimer) { clearInterval(_au.calTimer); _au.calTimer = null; }
+  if (_au.uiRaf) { cancelAnimationFrame(_au.uiRaf); _au.uiRaf = null; }
+  try { if (_au.stream) _au.stream.getTracks().forEach(t => t.stop()); } catch(e) {}
+  try {
+    if (_au.proc) { _au.proc.onaudioprocess = null; _au.proc.disconnect(); }
+    if (_au.analyser) _au.analyser.disconnect();
+    if (_au.hp)   _au.hp.disconnect();
+    if (_au.src)  _au.src.disconnect();
+    if (_au.sink) _au.sink.disconnect();
+  } catch(e) {}
+  _au.stream = null; _au.proc = null; _au.analyser = null; _au.hp = null; _au.src = null; _au.sink = null;
+  _au.disp = 0; _au.peak = 0;
+  _releaseWakeLock();
+  saveFlush();
+  _audioRenderLevel();
+  _audioUpdateUI();
+}
+
+function _audioUpdateUI() {
+  const btn  = document.getElementById('audio-main-btn');
+  const stop = document.getElementById('audio-stop-btn');
+  const st   = document.getElementById('audio-status');
+  const ac   = document.getElementById('audio-count');
+  if (ac) ac.textContent = _au.count;
+  if (btn) {
+    btn.disabled = false;
+    btn.classList.remove('listening','paused');
+    if (!_au.running)      { btn.textContent = "🎙 Démarrer l'écoute"; }
+    else if (_au.paused)   { btn.textContent = '▶ Reprendre';  btn.classList.add('paused'); }
+    else                   { btn.textContent = '⏸ Pause';      btn.classList.add('listening'); }
+  }
+  if (stop) stop.disabled = !_au.running;
+  if (st) {
+    st.classList.remove('on','pau');
+    if (!_au.running)    st.textContent = 'Inactif';
+    else if (_au.paused) { st.textContent = '⏸ En pause'; st.classList.add('pau'); }
+    else                 { st.textContent = '● Écoute';   st.classList.add('on'); }
+  }
+}
+
+// ── Calibration ───────────────────────────────────────────────────────
+function calibrateAmbient() { _runCalibration('ambient', 3000); }
+function calibrateTest()    { _runCalibration('test', 10000); }
+
+async function _runCalibration(mode, ms) {
+  const msg = document.getElementById('cal-msg');
+  const wasRunning = _au.running;
+  if (!_au.running) {
+    if (msg) msg.textContent = 'Activation du micro…';
+    const ok = await audioStart();
+    if (!ok) { if (msg) msg.textContent = 'Micro indisponible.'; return; }
+  }
+  _au.mode = mode; _au.calPeak = 0; _au.calCount = 0;
+  const t0 = Date.now();
+  if (_au.calTimer) clearInterval(_au.calTimer);
+  _au.calTimer = setInterval(() => {
+    const left = Math.ceil((ms - (Date.now() - t0)) / 1000);
+    if (left > 0) {
+      if (msg) msg.textContent = (mode === 'ambient'
+        ? '🤫 Mesure du bruit ambiant, ne frappez pas… '
+        : '🔨 Frappez normalement sur l\'enclume… ') + left + ' s';
+      return;
+    }
+    clearInterval(_au.calTimer); _au.calTimer = null;
+    const c = audioCfg();
+    if (mode === 'ambient') {
+      // Seuil = 3× la crête du bruit ambiant, avec une marge plancher
+      const sugg = Math.min(0.95, Math.max(0.05, +(_au.calPeak * 3 + 0.05).toFixed(2)));
+      c.seuil = sugg;
+      if (msg) msg.textContent = 'Bruit ambiant crête : ' + _au.calPeak.toFixed(3) +
+        ' → seuil réglé sur ' + sugg.toFixed(2) + '.\nLancez maintenant un test de frappe.';
+    } else {
+      if (msg) msg.textContent = _au.calCount + ' coup(s) détecté(s) · crête max ' + _au.calPeak.toFixed(3) +
+        (_au.calCount === 0 ? '\n⚠ Aucun coup : baissez le seuil ou montez le gain.' : '\nSi le compte est trop élevé, montez le seuil ou le temps de garde.');
+    }
+    _au.mode = 'count';
+    syncAudioFields();
+    save();
+    if (!wasRunning) audioStop();
+  }, 200);
+}
+
+function onSeuilInput(v) {
+  const c = audioCfg();
+  c.seuil = Math.min(1, Math.max(0.02, parseFloat(v) || AUDIO_DEFAULTS.seuil));
+  const lbl = document.getElementById('cfg-aseuil-val');
+  if (lbl) lbl.textContent = c.seuil.toFixed(2);
+  _audioRenderLevel();
+}
+
+function saveAudioCfg() {
+  const c = audioCfg();
+  const g = id => document.getElementById(id);
+  if (g('cfg-aseuil')) c.seuil = Math.min(1,    Math.max(0.02, parseFloat(g('cfg-aseuil').value) || AUDIO_DEFAULTS.seuil));
+  if (g('cfg-agarde')) c.garde = Math.min(2000, Math.max(40,   parseInt(g('cfg-agarde').value)   || AUDIO_DEFAULTS.garde));
+  if (g('cfg-ahpf'))   c.hpf   = Math.min(8000, Math.max(0,    parseInt(g('cfg-ahpf').value)     || 0));
+  if (g('cfg-again'))  c.gain  = Math.min(10,   Math.max(0.1,  parseFloat(g('cfg-again').value)  || 1));
+  if (g('cfg-avib'))   c.vib   = !!g('cfg-avib').checked;
+  _audioApplyCfg();
+  save(); syncAudioFields();
+  const m = document.getElementById('cal-msg'); if (m) m.textContent = '✓ Calibration enregistrée.';
+}
+
+function resetAudioCfg() {
+  if (!confirm('Rétablir les valeurs de détection par défaut ?')) return;
+  APP.audioCfg = Object.assign({}, AUDIO_DEFAULTS);
+  _audioApplyCfg(); save(); syncAudioFields();
+  const m = document.getElementById('cal-msg'); if (m) m.textContent = 'Valeurs par défaut rétablies.';
+}
+
+function syncAudioFields() {
+  const c = audioCfg();
+  const g = id => document.getElementById(id);
+  if (g('cfg-aseuil'))     g('cfg-aseuil').value = c.seuil;
+  if (g('cfg-aseuil-val')) g('cfg-aseuil-val').textContent = (+c.seuil).toFixed(2);
+  if (g('cfg-agarde'))     g('cfg-agarde').value = c.garde;
+  if (g('cfg-ahpf'))       g('cfg-ahpf').value   = c.hpf;
+  if (g('cfg-again'))      g('cfg-again').value  = c.gain;
+  if (g('cfg-avib'))       g('cfg-avib').checked = !!c.vib;
+  _audioRenderLevel();
+}
+
+// ── Wake lock : empêcher la veille pendant l'écoute ───────────────────
+let _wakeLock = null;
+async function _requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !_wakeLock) {
+      _wakeLock = await navigator.wakeLock.request('screen');
+      _wakeLock.addEventListener('release', () => { _wakeLock = null; });
+    }
+  } catch(e) {}
+}
+function _releaseWakeLock() {
+  try { if (_wakeLock) { _wakeLock.release(); _wakeLock = null; } } catch(e) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { saveFlush(); return; }
+  if (!_au.running) return;
+  _requestWakeLock();
+  // iOS suspend l'AudioContext en arrière-plan
+  if (_au.ctx && _au.ctx.state === 'suspended') { try { _au.ctx.resume(); } catch(e) {} }
+  _au.armed = true;
+  _audioUILoop();
+});
+
+// ══ GPS ═══════════════════════════════════════════════════════════════
+function captureGPS() {
+  const dot=document.getElementById('gps-dot'), co=document.getElementById('gps-coords'), me=document.getElementById('gps-meta');
+  if (!navigator.geolocation) { co.textContent='GPS non disponible'; dot.className='gps-dot error'; return; }
+  dot.className='gps-dot loading'; co.textContent='Acquisition…'; me.textContent='';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      S.gps={lat:parseFloat(pos.coords.latitude.toFixed(6)),lon:parseFloat(pos.coords.longitude.toFixed(6)),acc:Math.round(pos.coords.accuracy),ts:new Date().toISOString()};
+      save(); renderGPS(); if(typeof L!=='undefined') initMap(S.gps.lat, S.gps.lon);
+    },
+    err => { dot.className='gps-dot error'; co.textContent='Erreur GPS'; me.textContent=err.code===1?'Autorisation refusée':'Signal indisponible'; },
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0}
+  );
+}
+function renderGPS() {
+  const dot=document.getElementById('gps-dot'), co=document.getElementById('gps-coords'), me=document.getElementById('gps-meta');
+  if (S.gps) {
+    dot.className='gps-dot ok';
+    co.textContent=S.gps.lat.toFixed(6)+', '+S.gps.lon.toFixed(6);
+    me.textContent=S.gps.acc===0?'':'± '+S.gps.acc+' m · '+new Date(S.gps.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    if(typeof L!=='undefined') initMap(S.gps.lat, S.gps.lon);
+  } else { dot.className='gps-dot'; co.textContent=''; me.textContent=''; resetMap && resetMap(); }
+}
+
+// ══ NOMS DE FICHIERS D'EXPORT ═════════════════════════════════════════
+// Tous les exports (PDF et Excel) sont préfixés par le nom du chantier.
+// Les accents et caractères interdits par les systèmes de fichiers sont
+// nettoyés pour que le fichier s'ouvre partout (Windows, iOS, Android).
+function _slug(s) {
+  return (s == null ? '' : String(s))
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')      // accents supprimes
+    .replace(/[^A-Za-z0-9._\- ]/g, '')       // ASCII sur uniquement
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^[_.-]+|[_.-]+$/g, '')
+    .slice(0, 60);
+}
+
+// Construit "Chantier_Sondage_Date_suffixe.ext" en sautant les parties vides
+function exportName(parts, ext) {
+  const clean = (parts || []).map(_slug).filter(p => p.length);
+  return (clean.length ? clean.join('_') : 'PDL') + '.' + ext;
+}
+
+// Nom du chantier actif, assaini (chaîne vide si non renseigné)
+function chantierSlug() {
+  return _slug(DB && DB.chantier ? DB.chantier : '');
+}
+
+// ══ HELPER PARTAGE / TÉLÉCHARGEMENT (iOS-friendly) ════════════════════
+// Sur iOS PWA, doc.save() crée un blob URL qui ne se partage pas correctement
+// via WhatsApp/Mail. La Web Share API L2 permet de partager le fichier PDF réel.
+async function _savePdf(doc, filename) {
+  let blob;
+  try { blob = doc.output('blob'); }
+  catch(e) { doc.save(filename); return; }
+  await _shareOrDownload(blob, filename, 'application/pdf');
+}
+async function _shareOrDownload(blob, filename, mime) {
+  // 1) Web Share API niveau 2 (iOS 15+, Android, Edge/Chrome desktop récents)
+  //    IMPORTANT : ne JAMAIS joindre title/text/url à un partage de fichiers.
+  //    iOS donne la priorité au lien et envoie l'URL de la page (GitHub Pages)
+  //    au lieu du PDF. Avec { files } seul, c'est bien le fichier qui part.
+  try {
+    if (navigator.canShare && navigator.share) {
+      const file = new File([blob], filename, { type: mime });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return;
+      }
+    }
+  } catch(e) {
+    if (e && e.name === 'AbortError') return; // utilisateur a annulé
+    console.warn('share failed, fallback download', e);
+  }
+  // 2) Fallback : téléchargement classique
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.rel = 'noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { try { document.body.removeChild(a); } catch(e){} URL.revokeObjectURL(url); }, 300);
+}
+
+// ══ EXPORT ════════════════════════════════════════════════════════════
+function exportData() {
+  if (typeof XLSX !== 'undefined' && XLSX.utils && XLSX.writeFile) {
+    try { exportXLSX(); return; } catch(e) { console.warn('XLSX failed', e); }
+  }
+  alert("La bibliothèque Excel n'est pas chargée (vous êtes peut-être hors-ligne).\nExport CSV à la place.");
+  exportCSV();
+}
+
+// ══ EXPORT COURBE PDF (vectoriel pour Revit) ══════════════════════════
+function exportChartPDF() {
+  if (!S || !(S.passes||[]).length) { alert('Aucune donnée à exporter.'); return; }
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("Bibliothèque PDF non chargée."); return;
+  }
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    doc.setTextColor(0,0,0); doc.setDrawColor(0,0,0); doc.setFillColor(255,255,255);
+    const m = 15;
+    // Titre centré : uniquement le nom du sondage
+    doc.setFontSize(16); doc.setFont(undefined, 'bold');
+    doc.text(S.nom || 'Sondage', 105, 18, { align: 'center' });
+    doc.setFont(undefined, 'normal');
+    // Courbe occupant presque toute la page
+    _pdfDrawChart(doc, S, m, 25, 210 - 2*m, 265);
+    _savePdf(doc, exportName([chantierSlug(), S.nom, DB.date, 'courbe'], 'pdf'));
+  } catch(e) {
+    alert('Erreur PDF courbe : ' + e.message);
+    console.error(e);
+  }
+}
+
+function exportXLSX() {
+  if (!S.passes.length) { alert('Aucune donnée à exporter.'); return; }
+  const c = S.cfg;
+  const photoCount = (S.photos || []).length;
+
+  // Sheet 1 : Info
+  const info = [
+    ['PDL — Pénétromètre Dynamique Léger'],
+    [],
+    ['Chantier', c.chantier || '—'],
+    ['Sondage',  c.sondage  || '—'],
+    ['Opérateur',c.operateur|| '—'],
+    ['Date',     c.date     || '—'],
+    [],
+    ['Profondeur atteinte — grille (m)', +(profPassesCm(S.passes)/100).toFixed(2)],
+    ['Profondeur atteinte — mesurée (m)', profMesureeCm(S.passes)!==null ? +(profMesureeCm(S.passes)/100).toFixed(3) : '—'],
+    ['Niveau d\'eau (m)', S.niveauEau !== null ? S.niveauEau : 'Non rencontré'],
+    [],
+    ['GPS Latitude',  S.gps ? S.gps.lat : '—'],
+    ['GPS Longitude', S.gps ? S.gps.lon : '—'],
+    ['GPS Précision (m)', S.gps ? S.gps.acc : '—'],
+    [],
+    ['Paramètres pénétromètre'],
+    ['Masse tombante M (kg)',     c.M],
+    ['Hauteur chute h (m)',        c.h],
+    ['Masse guide+enclume Mg (kg)',c.Mg],
+    ['Masse tige Mt (kg)',         c.Mt],
+    ['Masse pointe Mp (kg)',       c.Mp],
+    ['Section pointe A (cm²)',     c.A],
+    ['Longueur tige Lt (m)',       c.Lt],
+    [],
+    ['Observations'],
+    [S.observations || '(aucune)'],
+    [],
+    ['Photos jointes', photoCount]
+  ];
+
+  // Sheet 2 : Données
+  const headers = ['Prof. début (m)','Prof. fin (m)','Coups (N)','Tiges','qd normalisé (MPa)',
+                   'Enfonc. mesuré (mm)','e/N mesuré (mm)','qd mesuré (MPa)','Passe partielle',
+                   'Refus','Note','Timestamp'];
+  const data = [headers];
+  S.passes.forEach(p => {
+    const qd = qdPasse(p), qdM = qdMesure(p), eN = eNPasse(p);
+    data.push([
+      +(p.d0/100).toFixed(2),
+      +(p.d1/100).toFixed(2),
+      p.c,
+      p.n,
+      qd !== null ? +qd.toFixed(3) : 'NA',
+      (p.e > 0) ? +p.e.toFixed(1) : '',
+      eN !== null ? +eN.toFixed(2) : '',
+      qdM !== null ? +qdM.toFixed(3) : '',
+      p.part ? 'OUI' : '',
+      p.r ? 'OUI' : 'NON',
+      p.note || '',
+      p.t
+    ]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const wsInfo = XLSX.utils.aoa_to_sheet(info);
+  wsInfo['!cols'] = [{wch:30},{wch:40}];
+  const wsData = XLSX.utils.aoa_to_sheet(data);
+  wsData['!cols'] = [{wch:14},{wch:14},{wch:10},{wch:8},{wch:16},
+                     {wch:18},{wch:16},{wch:16},{wch:14},{wch:8},{wch:30},{wch:22}];
+  XLSX.utils.book_append_sheet(wb, wsInfo, 'Info');
+  XLSX.utils.book_append_sheet(wb, wsData, 'Données');
+
+  const filename = exportName([chantierSlug(), c.sondage, c.date || today()], 'xlsx');
+  _saveXlsx(wb, filename);
+}
+
+// XLSX.writeFile() force un téléchargement direct qui se comporte mal en PWA iOS
+// (fichier inaccessible). On produit le blob et on passe par la feuille de partage.
+async function _saveXlsx(wb, filename) {
+  try {
+    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    await _shareOrDownload(blob, filename,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  } catch(e) {
+    console.warn('share xlsx failed, fallback writeFile', e);
+    try { XLSX.writeFile(wb, filename); } catch(e2) { alert('Erreur export Excel : ' + e2.message); }
+  }
+}
+
+function exportCSV() {
+  if (!S.passes.length) { alert('Aucune donnée à exporter.'); return; }
+  const c = S.cfg;
+  const csvField = (s) => {
+    const v = (s == null ? '' : String(s)).replace(/\r?\n/g, ' ');
+    return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  const photoCount = (S.photos || []).length;
+  const obs = (S.observations || '').replace(/\r?\n/g, ' / ');
+  const lines = [
+    '# PDL — '+(c.chantier||'Chantier')+' — '+c.sondage+' — '+c.date+' — '+(c.operateur||''),
+    S.gps?'# GPS — Lat:'+S.gps.lat+' Lon:'+S.gps.lon+' ±'+S.gps.acc+'m':'# GPS — Non enregistrée',
+    '# Params: M='+c.M+'kg h='+c.h+'m Mg='+c.Mg+' Mt='+c.Mt+' Mp='+c.Mp+' A='+c.A+'cm²',
+    S.niveauEau!==null ? '# Niveau eau : '+S.niveauEau+' m' : '# Niveau eau : non rencontré',
+    '# Observations : ' + (obs || '(aucune)'),
+    '# Photos : ' + photoCount + ' jointe(s)',
+    'Prof_debut_cm,Prof_fin_cm,Nb_coups,Nb_tiges,qd_normalise_MPa,Enfoncement_mm,eN_mesure_mm,qd_mesure_MPa,Partielle,Refus,Note,Timestamp',
+    ...S.passes.map(p=>{
+      const qd=qdPasse(p), qdM=qdMesure(p), eN=eNPasse(p);
+      return [p.d0,p.d1,p.c,p.n,(qd!==null?qd.toFixed(3):'NA'),
+              (p.e>0?p.e.toFixed(1):''),(eN!==null?eN.toFixed(2):''),
+              (qdM!==null?qdM.toFixed(3):''),(p.part?'OUI':''),
+              (p.r?'OUI':'NON'),csvField(p.note||''),p.t].join(',');
+    })
+  ];
+  const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'});
+  _shareOrDownload(blob, exportName([chantierSlug(), c.sondage, c.date || today()], 'csv'), 'text/csv');
+}
+
+// ══ CONFIG ════════════════════════════════════════════════════════════
+function nouveauSondage() {
+  // Calculer le prochain nom suggéré (P + numéro suivant)
+  const nums = DB.sondages.map(s => parseInt((s.nom||'').replace(/\D/g,'')||'0')).filter(n => !isNaN(n));
+  const nextNum = nums.length ? Math.max(...nums) + 1 : 1;
+  const suggestion = 'P' + nextNum;
+  const nom = prompt(
+    'Nom du nouveau sondage :\n\n' +
+    '(Le sondage actuel "' + (S ? S.nom : '—') + '" sera conservé dans la liste)',
+    suggestion
+  );
+  if (nom === null) return;
+  newSondage(nom.trim() || suggestion);
+  if (typeof resetMap !== 'undefined') resetMap();
+  save(); syncFields(); render();
+  showTab('saisie');
+}
+
+function saveConfig() {
+  S.cfg.sondage   =document.getElementById('cfg-sondage').value.trim()||'P1';
+  S.cfg.profMax   =parseInt(document.getElementById('cfg-profmax').value)||800;
+  S.cfg.refusSeuil=parseInt(document.getElementById('cfg-refus').value)||50;
+  S.cfg.M =parseFloat(document.getElementById('cfg-M').value)||10;
+  S.cfg.h =parseFloat(document.getElementById('cfg-h').value)||0.54;
+  S.cfg.Mg=parseFloat(document.getElementById('cfg-Mg').value)||5.21;
+  S.cfg.Mt=parseFloat(document.getElementById('cfg-Mt').value)||0.59;
+  S.cfg.Mp=parseFloat(document.getElementById('cfg-Mp').value)||0.06;
+  S.cfg.A =parseFloat(document.getElementById('cfg-A').value)||4;
+  S.cfg.Lt=parseFloat(document.getElementById('cfg-Lt').value)||0.5;
+  save(); render(); showTab('saisie');
+}
+
+// ══ RENDER ════════════════════════════════════════════════════════════
+function badge(c,r) {
+  if (r)                     return '<span class="badge b-stop">REFUS</span>';
+  if (c>=S.cfg.refusSeuil)  return '<span class="badge b-stop">'+c+'</span>';
+  if (c>=25)                 return '<span class="badge b-warn">'+c+'</span>';
+  return '<span class="badge b-ok">'+c+'</span>';
+}
+
+function buildTable(passes, showQd) {
+  if (!passes.length) return '<div class="empty">Aucune donnée</div>';
+  // La colonne e/N n'apparaît que si le capteur a effectivement mesuré
+  const mes = aDesMesures(S.passes);
+  let h='<table><tr><th>Prof.(cm)</th><th>Coups</th>'+
+        (showQd?'<th><span class="lc">qd</span></th>':'')+
+        (mes?'<th><span class="lc">e</span> mm</th><th><span class="lc">e/N</span></th>':'')+
+        '<th>T</th></tr>';
+  passes.forEach(p => {
+    const ri=S.passes.indexOf(p), qd=qdPasse(p), eN=eNPasse(p);
+    const noteIcon = (p.note && p.note.length) ? '<span class="note-icon" title="Note">📝</span>' : '';
+    const partIcon = p.part ? '<span class="note-icon" title="Passe partielle">◐</span>' : '';
+    h+='<tr class="data-row'+(p.r?' refus-row':'')+'" onclick="openEditModal('+ri+')">'+
+      '<td>'+p.d0+'–'+p.d1+noteIcon+partIcon+'</td>'+
+      '<td>'+badge(p.c,p.r)+'</td>'+
+      (showQd?'<td>'+((!p.r&&qd!==null)?qd.toFixed(2):'—')+'</td>':'')+
+      (mes?'<td>'+(p.e>0?p.e.toFixed(1):'—')+'</td>'+
+           '<td>'+(eN!==null?eN.toFixed(2):'—')+'</td>':'')+
+      '<td>'+p.n+'</td></tr>';
+  });
+  return h + '</table>';
+}
+
+// Profondeur courante affichée en tête de l'onglet Saisie.
+// Sans pilotage : fin de la dernière passe validée — elle ne bouge qu'à la
+// validation, comme avant. Avec pilotage : on y ajoute l'enfoncement en
+// cours, donc le chiffre descend en direct pendant que la tige s'enfonce.
+function profondeurCouranteCm() {
+  const base = depth();
+  if (typeof capteurCfg !== 'function') return base;
+  const c = capteurCfg();
+  if (c.pilote && typeof _cap !== 'undefined' && _cap.connected) {
+    const e = capteurEnfoncement();
+    if (isFinite(e) && e > 0) return base + e / 10;
+  }
+  return base;
+}
+
+// Affichage à part : appelé par render() mais aussi par le flux capteur,
+// pour que le chiffre suive la tige sans attendre une action de l'opérateur.
+function _fmtCm(v) {
+  return (Math.abs(v - Math.round(v)) < 0.05) ? String(Math.round(v)) : v.toFixed(1);
+}
+
+function renderProfondeur() {
+  const base = depth();
+  const cour = profondeurCouranteCm();
+  const enDirect = cour > base + 0.001;
+  const dv = document.getElementById('depth-val');
+  const du = document.getElementById('depth-unit');
+  const ll = document.getElementById('layer-label');
+  if (dv) dv.textContent = _fmtCm(cour);
+  if (du) du.textContent = 'cm';
+  if (ll) {
+    const ln = S.passes.length + 1;
+    if (enDirect) {
+      ll.textContent = 'Couche ' + ln + ' · ' + _fmtCm(base) + ' → ' + _fmtCm(cour) + ' cm';
+    } else {
+      const pas = (typeof capteurCfg === 'function') ? capteurCfg().seuil / 10 : 10;
+      ll.textContent = 'Couche ' + ln + ' · ' + _fmtCm(base) + '–' + _fmtCm(base + pas) + ' cm';
+    }
+  }
+}
+
+function render() {
+  document.getElementById('topbar-title').textContent=(S.cfg.chantier?S.cfg.chantier+' · ':'')+S.cfg.sondage;
+  renderProfondeur();
+  document.getElementById('coup-val').textContent   =S.coups;
+  document.getElementById('tiges-val').textContent  =S.tiges;
+  document.getElementById('tiges-m').textContent    =tigesM(S.tiges)+' m';
+
+  const ordered = sortDesc ? [...S.passes].reverse() : [...S.passes];
+  document.getElementById('table-saisie').innerHTML  = buildTable(ordered, true);
+  document.getElementById('table-donnees').innerHTML = buildTable(ordered, true);
+
+  renderCoupsTables(true);
+
+  const sc=document.getElementById('stats-card'), sr=document.getElementById('stats-row');
+  if (S.passes.length) {
+    sc.style.display='';
+    const profM = (profPassesCm(S.passes)/100).toFixed(2) + ' m';
+    const eauStr = (S.niveauEau!==null && S.niveauEau!==undefined) ? S.niveauEau + ' m' : '—';
+    const lastP = S.passes[S.passes.length-1];
+    const arret = lastP.r ? 'Refus' : 'Arrêt op.';
+    let html = stat(profM,'prof. grille')+stat(eauStr,"prof. eau")+stat(arret,"arrêt");
+    const pm = profMesureeCm(S.passes);
+    if (pm !== null) html += stat((pm/100).toFixed(3)+' m','prof. mesurée');
+    sr.innerHTML = html;
+  } else sc.style.display='none';
+
+  renderGPS();
+  const eauInput = document.getElementById('eau-input');
+  if (eauInput) eauInput.value = S.niveauEau !== null ? S.niveauEau : '';
+  const coteInput = document.getElementById('cote-input');
+  if (coteInput) coteInput.value = (S.cote !== null && S.cote !== undefined) ? S.cote : '';
+  const obsEl = document.getElementById('obs-input');
+  if (obsEl && obsEl.value !== (S.observations || '')) obsEl.value = S.observations || '';
+  renderPhotos();
+  if (typeof renderCapteur === 'function') renderCapteur();
+  // Toute modification de données rafraîchit la courbe : passe validée,
+  // refus, édition, suppression. Tracé immédiat et non throttlé — render()
+  // n'est appelé que sur action, jamais en rafale comme le flux capteur.
+  renderChartSiVisible();
+}
+
+function stat(v,l){return'<div class="stat-col"><div class="stat-val">'+v+'</div><div class="stat-lbl">'+l+'</div></div>';}
+
+function syncFields(){
+  const c=S.cfg;
+  document.getElementById('cfg-sondage').value  =c.sondage||'P1';
+  document.getElementById('cfg-profmax').value  =c.profMax||800;
+  document.getElementById('cfg-refus').value    =c.refusSeuil||50;
+  document.getElementById('cfg-M').value =c.M||10;
+  document.getElementById('cfg-h').value =c.h||0.54;
+  document.getElementById('cfg-Mg').value=c.Mg||5.21;
+  document.getElementById('cfg-Mt').value=c.Mt||0.59;
+  document.getElementById('cfg-Mp').value=c.Mp||0.06;
+  document.getElementById('cfg-A').value =c.A||4;
+  document.getElementById('cfg-Lt').value=c.Lt||0.5;
+}
+
+// ══ GRAPHIQUE ═════════════════════════════════════════════════════════
+
+// Redessine la courbe seulement si l'onglet est visible, et au plus 5 fois
+// par seconde. Le capteur émet à 20 Hz : reconstruire tout le SVG à cette
+// cadence ferait ramer le téléphone pour un gain visuel nul.
+// Tracé immédiat, pour les événements ponctuels : un coup détecté, une passe
+// validée, une correction. Sans limitation de cadence — sinon deux coups
+// rapprochés n'en produiraient qu'un seul à l'écran.
+function renderChartSiVisible() {
+  const ong = document.getElementById('tab-graphique');
+  if (ong && !ong.classList.contains('hidden') && typeof renderChart === 'function') {
+    renderChart();
+  }
+}
+
+let _chartDernierTrace = 0;
+function renderChartLive() {
+  const ong = document.getElementById('tab-graphique');
+  if (!ong || ong.classList.contains('hidden')) return;
+  const t = Date.now();
+  if (t - _chartDernierTrace < 200) return;
+  _chartDernierTrace = t;
+  renderChart();
+}
+
+// Un point de qd PAR COUP, placé à la profondeur réellement atteinte à la
+// fin de ce coup. C'est la résolution maximale du capteur : là où la série
+// manuelle donne un point tous les 10 cm, celle-ci en donne un par coup.
+//
+// Pour un coup isolé, N = 1 et e = l'enfoncement de ce coup :
+//     qd = (M·g·h) / (A · e) · M/(M+Mg+Mp+n·Mt)
+//
+// Un coup sans déplacement mesurable donnerait une résistance infinie. On
+// plafonne donc à 0,1 mm : en dessous, on est dans le bruit du capteur et
+// la valeur sort de l'échelle du graphique de toute façon.
+const E_COUP_MIN_MM = 0.1;
+
+function pointsQdParCoup(passes) {
+  const out = [];
+  let cum = 0;                                   // profondeur cumulée, cm
+  let num = 0;                                   // numéro de coup, tout le sondage
+  (passes || []).forEach((p, ip) => {
+    const eb = p.eb || [];
+    if (!eb.length) {                            // passe non mesurée
+      cum += (p.e > 0) ? p.e / 10 : 10;
+      return;
+    }
+    eb.forEach((v, ic) => {
+      cum += v / 10;                             // mm -> cm
+      num++;
+      const q = calcQd(1, p.n, Math.max(v, E_COUP_MIN_MM));
+      if (q !== null && q > 0) {
+        out.push({ d: -(cum / 100), qd: q, refus: !!p.r, e: v,
+                   num: num, passe: ip + 1, rang: ic + 1, tiges: p.n });
+      }
+    });
+  });
+
+  // Coups de la passe EN COURS, avant toute validation. Sans cela il faudrait
+  // valider une passe pour voir apparaître quoi que ce soit.
+  //
+  // Le dernier coup n'est inclus qu'une fois stabilisé (300 ms sans nouveau
+  // coup). Publié trop tôt, son enfoncement serait encore proche de zéro et
+  // le qd partirait à plusieurs centaines de MPa. La valeur se corrige seule
+  // au coup suivant, puisque tout est recalculé depuis les positions.
+  if (typeof _cap !== 'undefined' && _cap.connected) {
+    const enCours = _capteurEnfoncementsParCoup();
+    const retenus = _capteurDernierCoupStable() ? enCours : enCours.slice(0, -1);
+    retenus.forEach((v, ic) => {
+      cum += v / 10;
+      num++;
+      const q = calcQd(1, S.tiges, Math.max(v, E_COUP_MIN_MM));
+      if (q !== null && q > 0) {
+        out.push({ d: -(cum / 100), qd: q, refus: false, e: v,
+                   num: num, passe: (passes || []).length + 1, rang: ic + 1,
+                   tiges: S.tiges, encours: true });
+      }
+    });
+  }
+  return out;
+}
+
+// Redessine les tableaux de coups. Appelé à chaque coup, donc on ne
+// reconstruit le HTML que si le nombre de lignes a réellement changé :
+// le capteur émet à 20 Hz et rebâtir une centaine de lignes à cette
+// cadence ferait ramer le téléphone.
+let _coupsDernierNb = -1;
+function renderCoupsTables(force) {
+  const tc = buildTableCoups();
+  if (!force && tc.nb === _coupsDernierNb) return;
+  _coupsDernierNb = tc.nb;
+  ['s','d'].forEach(suf => {
+    const card = document.getElementById('coups-card-' + suf);
+    const tbl  = document.getElementById('table-coups-' + suf);
+    const nb   = document.getElementById('coups-nb-' + suf);
+    if (card) card.classList.toggle('hidden', tc.nb === 0);
+    if (tbl)  tbl.innerHTML = tc.html;
+    if (nb)   nb.textContent = tc.nb + ' coup' + (tc.nb > 1 ? 's' : '');
+  });
+}
+
+// Tableau des coups mesurés, sur le même modèle que « Passes enregistrées ».
+// Il suit le même tri que celui des passes.
+function buildTableCoups() {
+  const pts = pointsQdParCoup(S.passes);
+  if (!pts.length) return { html: '', nb: 0 };
+  const ordered = sortDesc ? [...pts].reverse() : [...pts];
+  let h = '<table><tr><th>Coup</th><th>Prof.(cm)</th><th>Enf.(mm)</th>' +
+          '<th><span class="lc">qd</span> MPa</th><th>Passe</th></tr>';
+  ordered.forEach(x => {
+    const prof = (-x.d * 100);
+    const passeTxt = x.encours
+      ? '<span style="color:var(--orange)">en cours.' + x.rang + '</span>'
+      : x.passe + '<span style="color:var(--text2)">.' + x.rang + '</span>';
+    h += '<tr' + (x.refus ? ' class="refus-row"' : '') + '>' +
+         '<td>' + x.num + '</td>' +
+         '<td>' + prof.toFixed(1) + '</td>' +
+         '<td>' + x.e.toFixed(1) + '</td>' +
+         '<td>' + (x.qd >= 100 ? '&gt;100' : x.qd.toFixed(2)) + '</td>' +
+         '<td>' + passeTxt + '</td>' +
+         '</tr>';
+  });
+  return { html: h + '</table>', nb: pts.length };
+}
+
+// Profil mesuré : profondeur réelle de début et de fin de chaque passe,
+// cumulée d'après les enfoncements relevés. Une passe non mesurée compte
+// pour ses 10 cm nominaux.
+function profilMesure(passes) {
+  let cum = 0;
+  return (passes || []).map(p => {
+    const h  = (p.e > 0) ? p.e / 10 : 10;      // hauteur en cm
+    const d0 = cum; cum += h;
+    return { p: p, d0: d0, d1: cum };
+  });
+}
+
+
+
+function renderChart() {
+  const wrap=document.getElementById('chart-wrap');
+  const pts=S.passes.filter(p=>!p.r&&p.c>0).map(p=>({d:-(p.d1/100),qd:qdPasse(p)})).filter(x=>x.qd!==null&&x.qd>0);
+  // Série automatique : UN POINT PAR COUP, à sa profondeur réelle.
+  const ptsM = pointsQdParCoup(S.passes);
+  // Les deux séries sont indépendantes : on n'abandonne que si les deux
+  // sont vides. Un sondage entièrement en refus n'a aucun point manuel
+  // (ils sont exclus de pts) mais peut avoir des dizaines de coups mesurés.
+  if(!pts.length && !ptsM.length){wrap.innerHTML='<div class="empty">Aucune donnée à afficher</div>';return;}
+  // Échelles FIXES : Y de 0 à -5 m (ou plus profond si dépasse), X de 0.1 à 100 MPa
+  const minQd = 0.1;
+  const maxQd = 100;
+  const minD = Math.min(-5, ...pts.map(x=>x.d), ...ptsM.map(x=>x.d));   // le point vivant reste dans cette plage
+  const totalD = Math.abs(minD);
+  const cote = (S.cote !== null && S.cote !== undefined) ? parseFloat(S.cote) : NaN;
+  const showAlt = !isNaN(cote);
+  const PL=55,PR=showAlt?52:16,PT=20,PB=28,W=320,chartW=W-PL-PR;
+  // Hauteur calée sur le nombre de passes, pas sur pts : sinon un sondage
+  // en refus, dont pts est vide, se retrouverait écrasé sur 180 px.
+  const chartH=Math.max(180,S.passes.length*20), H=chartH+PT+PB;
+  const logMin=Math.log10(minQd), logMax=Math.log10(maxQd), logRange=logMax-logMin||1;
+  const xS=v=>PL+(Math.log10(Math.max(v,minQd))-logMin)/logRange*chartW;
+  const yS=d=>PT+((0-d)/totalD)*chartH;
+  let path='',dots='',lbls='';
+  pts.forEach((x,i)=>{
+    const px=xS(x.qd).toFixed(1),py=yS(x.d).toFixed(1);
+    path+=(i===0?'M':'L')+px+','+py+' ';
+    dots+='<circle cx="'+px+'" cy="'+py+'" r="3.5" fill="#185FA5"/>';
+    lbls+='<text x="'+(parseFloat(px)+6).toFixed(1)+'" y="'+(parseFloat(py)+4).toFixed(1)+'" font-size="8" fill="#1A1714">'+x.qd.toFixed(2)+'</text>';
+  });
+  let xG='',xL='';
+  const logTicks=[];
+  for(let exp=Math.floor(logMin);exp<=Math.ceil(logMax);exp++){
+    for(const m of [1,2,5]){
+      const v=m*Math.pow(10,exp);
+      if(v>=minQd*0.9&&v<=maxQd*1.1) logTicks.push(v);
+    }
+  }
+  [...new Set(logTicks)].sort((a,b)=>a-b).forEach(v=>{
+    const x=xS(v).toFixed(1);
+    xG+='<line x1="'+x+'" y1="'+PT+'" x2="'+x+'" y2="'+(PT+chartH)+'" stroke="#D6D2CA" stroke-width="0.5"/>';
+    const lbl=v>=1?v.toFixed(v<10?1:0):v.toFixed(2);
+    xL+='<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="9" fill="#6B6560">'+lbl+'</text>';
+  });
+  let yG='',yL='',yL2='';
+  // Grille Y à intervalles fixes (0.5 m tant que totalD ≤ 5, sinon 1 m)
+  const yStep = totalD <= 5 ? 0.5 : 1;
+  for (let dep = 0; dep >= minD - 0.001; dep -= yStep) {
+    const py=yS(dep).toFixed(1);
+    yG+='<line x1="'+PL+'" y1="'+py+'" x2="'+(PL+chartW)+'" y2="'+py+'" stroke="#EAE8E4" stroke-width="0.5"/>';
+    yL+='<text x="'+(PL-4)+'" y="'+(parseFloat(py)+4).toFixed(1)+'" text-anchor="end" font-size="9" fill="#6B6560">'+dep.toFixed(1)+'</text>';
+    if (showAlt) {
+      const alt = (cote + dep).toFixed(2);
+      yL2+='<text x="'+(PL+chartW+4)+'" y="'+(parseFloat(py)+4).toFixed(1)+'" text-anchor="start" font-size="9" fill="#0F6E56">'+alt+'</text>';
+    }
+  }
+  const rightAxis = showAlt
+    ? '<line x1="'+(PL+chartW)+'" y1="'+PT+'" x2="'+(PL+chartW)+'" y2="'+(PT+chartH)+'" stroke="#0F6E56" stroke-width="1"/>'+
+      '<text transform="rotate(90,'+(W-4)+','+(PT+chartH/2)+')" x="'+(W-4)+'" y="'+(PT+chartH/2)+'" text-anchor="middle" font-size="9" fill="#0F6E56">Altimétrie [m]</text>'
+    : '';
+  // Point vivant : la passe en cours, avec les coups déjà frappés et
+  // l'enfoncement déjà mesuré. Il se déplace à chaque coup.
+  let live = null;
+  if (typeof _cap !== 'undefined' && _cap.connected && S.coups > 0) {
+    const eLive = capteurEnfoncement();
+    if (eLive > 0.5) {
+      const qdLive = calcQd(S.coups, S.tiges, eLive);
+      if (qdLive !== null && qdLive > 0) {
+        const base = (profMesureeCm(S.passes) !== null)
+                   ? profMesureeCm(S.passes) : profPassesCm(S.passes);
+        live = { d: -((base + eLive/10) / 100), qd: qdLive, n: S.coups, e: eLive };
+      }
+    }
+  }
+
+  // Tracé de la série mesurée, superposé sans toucher à la normalisée
+  // Un marqueur par coup. Le trait fin qui les relie sert seulement à suivre
+  // la progression ; ce sont les points qui portent l'information.
+  let pathM='', dotsM='';
+  ptsM.forEach((x,i)=>{
+    const px=xS(x.qd).toFixed(1), py=yS(x.d).toFixed(1);
+    pathM+=(i===0?'M':'L')+px+','+py+' ';
+    dotsM+='<circle cx="'+px+'" cy="'+py+'" r="1.9" fill="'+(x.refus?'#A32D2D':'#0F6E56')+'"/>';
+  });
+  const serieM = ptsM.length
+    ? '<path d="'+pathM+'" fill="none" stroke="#0F6E56" stroke-width="0.8" stroke-opacity="0.55" stroke-linejoin="round" stroke-linecap="round"/>'+dotsM
+    : '';
+
+  // Marqueur creux orange, volontairement différent des points enregistrés :
+  // cette valeur n'est pas figée, elle bouge tant que la passe n'est pas validée.
+  let marqueurLive = '';
+  if (live) {
+    const lx = xS(live.qd), ly = yS(live.d);
+    marqueurLive =
+      '<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="6" fill="none" stroke="#854F0B" stroke-width="2"/>'+
+      '<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="1.8" fill="#854F0B"/>'+
+      '<text x="'+(lx+9).toFixed(1)+'" y="'+(ly+3.5).toFixed(1)+'" font-size="9" font-weight="600" fill="#854F0B">'+
+        live.qd.toFixed(2)+'</text>';
+  }
+
+  wrap.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" xmlns="http://www.w3.org/2000/svg">'+
+    xG+yG+
+    '<line x1="'+PL+'" y1="'+PT+'" x2="'+PL+'" y2="'+(PT+chartH)+'" stroke="#9A9590" stroke-width="1"/>'+
+    '<line x1="'+PL+'" y1="'+(PT+chartH)+'" x2="'+(PL+chartW)+'" y2="'+(PT+chartH)+'" stroke="#9A9590" stroke-width="1"/>'+
+    rightAxis+
+    serieM+
+    '<path d="'+path+'" fill="none" stroke="#185FA5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+
+    dots+marqueurLive+lbls+yL+yL2+xL+
+    '<text x="'+(PL+chartW/2)+'" y="'+H+'" text-anchor="middle" font-size="9" fill="#6B6560">qd [MPa] — échelle log</text>'+
+    '<text transform="rotate(-90)" x="'+(-(PT+chartH/2))+'" y="13" text-anchor="middle" font-size="9" fill="#6B6560">Profondeur [m]</text>'+
+    '</svg>';
+  // Légende : n'apparaît que si les deux séries coexistent
+  const lg = document.getElementById('chart-legend');
+  if (lg) {
+    // Chaque entrée n'apparaît que si sa série existe réellement
+    if (pts.length || ptsM.length) {
+      lg.innerHTML =
+        (pts.length
+          ? '<div><span style="display:inline-block;width:22px;border-top:2px solid #185FA5;vertical-align:middle;"></span> ' +
+            'qd manuel — passes de 10 cm (NF P 94-115), ' + pts.length + ' passe' + (pts.length > 1 ? 's' : '') + '</div>'
+          : '') +
+        (ptsM.length
+          ? '<div><span style="display:inline-block;width:11px;height:11px;background:#0F6E56;border-radius:50%;vertical-align:middle;"></span> ' +
+            'qd automatique — <strong>un point par coup</strong>, à sa profondeur mesurée ' +
+            '(' + ptsM.length + ' coup' + (ptsM.length > 1 ? 's' : '') + ')</div>'
+          : '<div style="color:var(--text2)">Connectez le capteur pour la série automatique.</div>') +
+        (live ? '<div><span style="display:inline-block;width:11px;height:11px;border:2px solid #854F0B;border-radius:50%;vertical-align:middle;"></span> ' +
+                'passe en cours — ' + live.n + ' coup(s), ' + live.e.toFixed(1) + ' mm · qd = ' +
+                live.qd.toFixed(2) + ' MPa</div>' : '');
+    } else {
+      lg.innerHTML = '<span style="color:var(--text2)">Connectez le capteur pour superposer la série mesurée.</span>';
+    }
+  }
+
+  const c=S.cfg;
+  document.getElementById('params-summary').innerHTML='M='+c.M+'kg · h='+c.h+'m · A='+c.A+'cm²<br>Mg='+c.Mg+'kg · Mt='+c.Mt+'kg · Mp='+c.Mp+'kg<br><span style="font-size:11px;">qd=(M·g·h)/(A·e/N)·M/(M+Mg+Mp+n·Mt)/10⁶</span>';
+}
+
+// ══ TABS ══════════════════════════════════════════════════════════════
+function showTab(t){
+  const tabs = ['saisie','donnees','graphique','sondages','config'];
+  tabs.forEach(id=>document.getElementById('tab-'+id).classList.toggle('hidden',id!==t));
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',tabs[i]===t));
+  if(t==='graphique') renderChart();
+  if(t==='sondages') renderSondagesTab();
+  if(t==='config') { syncAudioFields(); syncCapteurFields(); }
+}
+
+// ══ MAP ═══════════════════════════════════════════════════════════════
+let _map = null;
+let _marker = null;
+function initMap(lat, lon) {
+  const mapEl = document.getElementById('map');
+  const placeholder = document.getElementById('map-placeholder');
+  placeholder.style.display = 'none';
+  mapEl.style.display = 'block';
+  const hint = document.getElementById('map-drag-hint');
+  if (hint) hint.style.display = 'block';
+  if (_map) { _map.setView([lat, lon], 18); _marker.setLatLng([lat, lon]); return; }
+  _map = L.map('map', { zoomControl: true, attributionControl: true }).setView([lat, lon], 18);
+  L.tileLayer(
+    'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+    { attribution: '© IGN Géoportail — Orthophotos', maxZoom: 19, maxNativeZoom: 19, tileSize: 256, crossOrigin: 'anonymous' }
+  ).addTo(_map);
+  const icon = L.divIcon({
+    html: '<div style="width:14px;height:14px;background:#185FA5;border:3px solid white;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>',
+    iconSize: [14, 14], iconAnchor: [7, 7], className: ''
+  });
+  _marker = L.marker([lat, lon], { icon, draggable: true }).addTo(_map);
+  _marker.on('dragend', function(e) {
+    const pos = e.target.getLatLng();
+    S.gps.lat = parseFloat(pos.lat.toFixed(6));
+    S.gps.lon = parseFloat(pos.lng.toFixed(6));
+    S.gps.acc = 0;
+    S.gps.ts = new Date().toISOString();
+    save();
+    document.getElementById('gps-coords').textContent = S.gps.lat.toFixed(6) + ', ' + S.gps.lon.toFixed(6);
+    document.getElementById('gps-meta').textContent = '';
+  });
+}
+function resetMap() {
+  document.getElementById('map').style.display = 'none';
+  document.getElementById('map-placeholder').style.display = 'flex';
+  if (_map) { _map.remove(); _map = null; _marker = null; }
+}
+
+// ══ SONDAGES TAB (+ gestion chantiers, vue d'ensemble) ═══════════════
+function renderSondagesTab() {
+  renderChantiersList();
+
+  const c = document.getElementById('chant-input');     if (c) c.value = DB.chantier;
+  const o = document.getElementById('chant-operateur'); if (o) o.value = DB.operateur;
+  const d = document.getElementById('chant-date');      if (d) d.value = DB.date;
+  const list = document.getElementById('sondages-list');
+  if (list) {
+    if (!DB.sondages.length) { list.innerHTML = '<div class="empty">Aucun sondage</div>'; }
+    else {
+      list.innerHTML = DB.sondages.map(s => {
+        const prof = profPassesCm(s.passes)/100;
+        const ref = (s.passes||[]).some(p=>p.r);
+        const isActive = s.id === DB.activeId;
+        const dateStr = (s.ts||'').slice(0,10);
+        return '<div class="sondage-row'+(isActive?' active':'')+'">'+
+          '<div class="sondage-row-main" onclick="switchSondage(\''+s.id+'\')">'+
+            '<div class="sondage-nom">'+(s.nom||'—')+(isActive?' <span class="sondage-badge">ACTUEL</span>':'')+'</div>'+
+            '<div class="sondage-meta">'+(s.passes||[]).length+' passes · '+prof.toFixed(2)+' m'+(ref?' · refus':'')+' · '+dateStr+'</div>'+
+          '</div>'+
+          '<button class="sondage-del" onclick="confirmDeleteSondage(\''+s.id+'\')">🗑</button>'+
+        '</div>';
+      }).join('');
+    }
+  }
+
+  renderChantierOverviewMap();
+  renderChantierPhotos();
+}
+
+function renderChantiersList() {
+  const list = document.getElementById('chantiers-list');
+  if (!list || !APP) return;
+  if (!APP.chantiers.length) { list.innerHTML = '<div class="empty">Aucun chantier</div>'; return; }
+  list.innerHTML = APP.chantiers.map(ch => {
+    const nb = (ch.sondages||[]).length;
+    const isActive = ch.id === APP.activeChantierId;
+    const dateStr = ch.date || '';
+    return '<div class="sondage-row'+(isActive?' active':'')+'">'+
+      '<div class="sondage-row-main" onclick="switchChantier(\''+ch.id+'\')">'+
+        '<div class="sondage-nom">'+(ch.chantier||'Chantier sans nom')+(isActive?' <span class="sondage-badge">ACTIF</span>':'')+'</div>'+
+        '<div class="sondage-meta">'+nb+' sondage(s)'+(ch.operateur?' · '+ch.operateur:'')+(dateStr?' · '+dateStr:'')+'</div>'+
+      '</div>'+
+      '<button class="sondage-del" onclick="confirmDeleteChantier(\''+ch.id+'\')">🗑</button>'+
+    '</div>';
+  }).join('');
+}
+
+function promptNewChantier() {
+  const nom = prompt('Nom du nouveau chantier :', '');
+  if (nom === null) return;
+  newChantier(nom.trim());
+  if (typeof resetMap !== 'undefined') resetMap();
+  save(); syncFields(); render();
+  showTab('saisie');
+}
+
+function confirmDeleteChantier(id) {
+  const ch = APP.chantiers.find(c => c.id === id);
+  if (!ch) return;
+  const nb = (ch.sondages||[]).length;
+  if (!confirm('Supprimer le chantier "' + (ch.chantier||'sans nom') + '" ?\n' +
+               nb + ' sondage(s) et toutes leurs photos seront définitivement supprimés.')) return;
+  deleteChantier(id);
+  if (typeof resetMap !== 'undefined') resetMap();
+  save(); syncFields(); render(); renderSondagesTab();
+}
+
+function saveChantier() {
+  const c = document.getElementById('chant-input');     if (c) DB.chantier = c.value.trim();
+  const o = document.getElementById('chant-operateur'); if (o) DB.operateur = o.value.trim();
+  const d = document.getElementById('chant-date');      if (d) DB.date = d.value;
+  save(); render(); renderSondagesTab();
+}
+
+function confirmDeleteSondage(id) {
+  const s = DB.sondages.find(x => x.id === id);
+  if (!s) return;
+  if (!confirm('Supprimer le sondage "' + s.nom + '" ?\nCette action est irréversible.')) return;
+  deleteSondage(id);
+  save(); syncFields(); render(); renderSondagesTab();
+}
+
+// ── Vue d'ensemble : carte multi-essais ────────────────────────────
+let _mapOverview = null;
+let _overviewMarkers = [];
+function renderChantierOverviewMap() {
+  const mapEl = document.getElementById('chantier-map');
+  const placeholder = document.getElementById('chantier-map-placeholder');
+  if (!mapEl || !placeholder) return;
+  const pts = (DB.sondages||[]).filter(s => s.gps && isFinite(s.gps.lat) && isFinite(s.gps.lon));
+  if (!pts.length || typeof L === 'undefined') {
+    mapEl.style.display = 'none';
+    placeholder.style.display = 'flex';
+    if (_mapOverview) { _mapOverview.remove(); _mapOverview = null; }
+    return;
+  }
+  placeholder.style.display = 'none';
+  mapEl.style.display = 'block';
+
+  if (!_mapOverview) {
+    _mapOverview = L.map('chantier-map', { zoomControl: true, attributionControl: true });
+    L.tileLayer(
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+      { attribution: '© IGN Géoportail — Orthophotos', maxZoom: 19, maxNativeZoom: 19, tileSize: 256, crossOrigin: 'anonymous' }
+    ).addTo(_mapOverview);
+  }
+  _overviewMarkers.forEach(m => _mapOverview.removeLayer(m));
+  _overviewMarkers = [];
+  const bounds = [];
+  pts.forEach(s => {
+    const prof = ((s.passes||[]).length * 0.10).toFixed(2);
+    const icon = L.divIcon({
+      html: '<div style="width:14px;height:14px;background:#185FA5;border:3px solid white;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>',
+      iconSize: [14, 14], iconAnchor: [7, 7], className: ''
+    });
+    const marker = L.marker([s.gps.lat, s.gps.lon], { icon })
+      .addTo(_mapOverview)
+      .bindPopup('<strong>' + (s.nom||'—') + '</strong><br>' + prof + ' m');
+    _overviewMarkers.push(marker);
+    bounds.push([s.gps.lat, s.gps.lon]);
+  });
+  if (bounds.length === 1) _mapOverview.setView(bounds[0], 17);
+  else _mapOverview.fitBounds(bounds, { padding: [24, 24] });
+  setTimeout(() => { if (_mapOverview) _mapOverview.invalidateSize(); }, 80);
+}
+
+// ── Vue d'ensemble : galerie photos consolidée ──────────────────────
+let _chantierPhotoIndex = [];
+function renderChantierPhotos() {
+  const grid = document.getElementById('chantier-photos-grid');
+  if (!grid) return;
+  _chantierPhotoIndex = [];
+  (DB.sondages||[]).forEach(s => {
+    (s.photos||[]).forEach(p => _chantierPhotoIndex.push({ sondageNom: s.nom || '—', photo: p }));
+  });
+  if (!_chantierPhotoIndex.length) { grid.innerHTML = '<div class="empty">Aucune photo</div>'; return; }
+  grid.innerHTML = _chantierPhotoIndex.map((entry, i) => {
+    const cap = (entry.photo.caption || '').replace(/"/g, '&quot;');
+    return '<div class="photo-item">' +
+      '<img src="' + entry.photo.dataUrl + '" onclick="viewChantierPhoto(' + i + ')" alt="">' +
+      '<div class="photo-info">' + entry.sondageNom + (cap ? ' · ' + cap : '') + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+function viewChantierPhoto(i) {
+  const entry = _chantierPhotoIndex[i];
+  if (!entry) return;
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write(
+    '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo PDL</title></head>' +
+    '<body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;">' +
+    '<img src="' + entry.photo.dataUrl + '" style="max-width:100%;max-height:100vh;display:block;">' +
+    '</body></html>'
+  );
+}
+
+// ══ PDF GENERATION ════════════════════════════════════════════════════
+function generatePDF() {
+  const validSondages = (DB && DB.sondages || []).filter(x => (x.passes||[]).length > 0);
+  const nbValid = validSondages.length;
+  const activeHasData = S && (S.passes||[]).length > 0;
+
+  if (nbValid === 0) {
+    alert("Aucun sondage ne contient de données.\n\nAjoutez au moins une passe avant de générer un rapport.");
+    return;
+  }
+
+  const choice = prompt(
+    "Que générer ?\n\n— Image d'annexe (feuille Terrastice) —\n" +
+    "1 = Sondage actuel : " + (S ? S.nom : '—') +
+        (activeHasData ? " (" + S.passes.length + " passes)" : " ⚠ vide") + "\n" +
+    "2 = Tous les sondages : " + nbValid + " image(s), une par sondage\n\n" +
+    "— Diagramme PNG sans fond (pour la coupe) —\n" +
+    "3 = Sondage actuel\n" +
+    "4 = Tous les sondages (même échelle)\n\n" +
+    "Tapez 1, 2, 3 ou 4 :",
+    activeHasData ? "1" : "2"
+  );
+  if (!choice) return;
+  const c = choice.trim();
+
+  if (c === '1' || c === '3') {
+    if (!S || !S.id) { alert('Aucun sondage actif.'); return; }
+    if (!activeHasData) {
+      alert("Le sondage actuel \"" + S.nom + "\" est vide.\n\nBasculez sur un sondage avec données depuis l'onglet Sondages, ou choisissez l'option 2 (Multi-sondages).");
+      return;
+    }
+    save();
+    window.open('rapport.html?id=' + encodeURIComponent(S.id) + '&autosave=1' + (c === '3' ? '&diag=1' : ''), '_blank');
+    return;
+  }
+
+  if (c === '2' || c === '4') {
+    save();
+    window.open('rapport.html?multi=1&autosave=1' + (c === '4' ? '&diag=1' : ''), '_blank');
+    return;
+  }
+  alert("Choix invalide");
+}
+
+function _pdfHeader(doc, sondage, m) {
+  doc.setFontSize(16); doc.setFont(undefined, 'bold');
+  doc.text('Pénétromètre Dynamique Léger', m, 18);
+  doc.setFontSize(9); doc.setFont(undefined, 'normal');
+  doc.text('Norme PDL NF P 94-115', m, 24);
+  doc.setFontSize(10); doc.setFont(undefined, 'bold');
+  doc.text((DB.chantier || '—'), 210 - m, 18, { align: 'right' });
+  doc.setFont(undefined, 'normal');
+  doc.text('Sondage : ' + (sondage.nom || '—'), 210 - m, 24, { align: 'right' });
+}
+
+function _pdfDrawChart(doc, sondage, x, y, w, h) {
+  const passes = sondage.passes || [];
+  const pts = passes.filter(p=>!p.r&&p.c>0).map(p=>({d:-(p.d1/100),qd:qdPasse(p)})).filter(x=>x.qd!==null&&x.qd>0);
+  if (!pts.length) {
+    doc.setFontSize(8); doc.setTextColor(120); doc.text('Aucune donnée graphique', x + w/2, y + h/2, { align:'center' });
+    doc.setTextColor(0);
+    return;
+  }
+  const cote = (sondage.cote != null) ? parseFloat(sondage.cote) : NaN;
+  const showAlt = !isNaN(cote);
+  const PL = 18, PR = showAlt ? 18 : 6, PT = 6, PB = 14;
+  const cw = w - PL - PR, ch = h - PT - PB;
+  // Échelles FIXES : qd 0.1 à 100 MPa, profondeur jusqu'à -5 m minimum
+  const minQd = 0.1;
+  const maxQd = 100;
+  const minD = Math.min(-5, ...pts.map(x=>x.d));
+  const totalD = Math.abs(minD);
+  const logMin = Math.log10(minQd), logRange = Math.log10(maxQd) - logMin || 1;
+  const xS = v => x + PL + (Math.log10(Math.max(v,minQd)) - logMin) / logRange * cw;
+  const yS = d => y + PT + ((0 - d) / totalD) * ch;
+  // axes
+  doc.setDrawColor(80); doc.setLineWidth(0.3);
+  doc.line(x+PL, y+PT, x+PL, y+PT+ch);
+  doc.line(x+PL, y+PT+ch, x+PL+cw, y+PT+ch);
+  if (showAlt) { doc.setDrawColor(15,110,86); doc.line(x+PL+cw, y+PT, x+PL+cw, y+PT+ch); doc.setDrawColor(80); }
+  // grid X (log ticks)
+  doc.setDrawColor(220); doc.setLineWidth(0.1);
+  doc.setFontSize(6); doc.setTextColor(110);
+  const ticks = [];
+  for (let exp = Math.floor(logMin); exp <= Math.ceil(Math.log10(maxQd)); exp++) {
+    for (const m of [1,2,5]) {
+      const v = m * Math.pow(10, exp);
+      if (v >= minQd*0.9 && v <= maxQd*1.1) ticks.push(v);
+    }
+  }
+  [...new Set(ticks)].sort((a,b)=>a-b).forEach(v => {
+    const xc = xS(v);
+    doc.line(xc, y+PT, xc, y+PT+ch);
+    const lbl = v >= 1 ? v.toFixed(v<10?1:0) : v.toFixed(2);
+    doc.text(lbl, xc, y+PT+ch+3, { align:'center' });
+  });
+  // grid Y à intervalles fixes (0.5 m si totalD ≤ 5, sinon 1 m)
+  const yStep = totalD <= 5 ? 0.5 : 1;
+  doc.setDrawColor(232); doc.setTextColor(110);
+  for (let dep = 0; dep >= minD - 0.001; dep -= yStep) {
+    const py = yS(dep);
+    doc.line(x+PL, py, x+PL+cw, py);
+    doc.setTextColor(110);
+    doc.text(dep.toFixed(1), x+PL-1, py+1, { align:'right' });
+    if (showAlt) { doc.setTextColor(15,110,86); doc.text((cote+dep).toFixed(2), x+PL+cw+1, py+1); }
+  }
+  // path
+  doc.setDrawColor(24,95,165); doc.setLineWidth(0.5);
+  for (let i=1;i<pts.length;i++) {
+    doc.line(xS(pts[i-1].qd), yS(pts[i-1].d), xS(pts[i].qd), yS(pts[i].d));
+  }
+  // dots and labels
+  doc.setFillColor(24,95,165); doc.setTextColor(0);
+  pts.forEach(pt => {
+    doc.circle(xS(pt.qd), yS(pt.d), 0.6, 'F');
+    doc.text(pt.qd.toFixed(2), xS(pt.qd)+1.5, yS(pt.d)+1);
+  });
+  // Titres d'axes proprement positionnés (accolés à leur axe respectif)
+  doc.setFontSize(8); doc.setTextColor(60,60,60);
+  // X : "qd [MPa]" centré sous l'axe
+  doc.text('qd [MPa]', x+PL+cw/2, y+h-1, { align:'center' });
+  // Y gauche : "Profondeur [m]" accolé à l'axe (juste à gauche des valeurs)
+  doc.text('Profondeur [m]', x+PL-9, y+PT+ch/2, { angle: 90, align: 'center' });
+  if (showAlt) {
+    doc.setTextColor(15,110,86);
+    // Y droit : "Altimétrie [m]" accolé à l'axe (juste à droite des valeurs)
+    doc.text('Altimétrie [m]', x+PL+cw+9, y+PT+ch/2, { angle: -90, align: 'center' });
+  }
+  // Reset state proprement
+  doc.setTextColor(0,0,0); doc.setDrawColor(0,0,0); doc.setFillColor(255,255,255);
+}
+
+function _pdfTableData(doc, sondage, startY, m, withNotes) {
+  const passes = sondage.passes || [];
+  const hasNotes = withNotes && passes.some(p => p.note && p.note.trim());
+  const head = hasNotes
+    ? [['De (m)','À (m)','N','Tiges','qd MPa','Note']]
+    : [['De (m)','À (m)','N','Tiges','qd MPa']];
+  const rows = passes.map(p => {
+    const qd = qdPasse(p);
+    const base = [
+      (p.d0/100).toFixed(2),
+      (p.d1/100).toFixed(2),
+      String(p.c),
+      String(p.n),
+      qd != null ? qd.toFixed(2) : (p.r ? 'REF' : '—')
+    ];
+    return hasNotes ? [...base, p.note || ''] : base;
+  });
+  doc.autoTable({
+    startY: startY,
+    head: head,
+    body: rows,
+    theme: 'striped',
+    headStyles: { fillColor: [40,40,40], textColor: 255, fontSize: 7.5, halign: 'center' },
+    bodyStyles: { fontSize: 7.5, halign: 'center' },
+    columnStyles: hasNotes ? { 5: { halign:'left', cellWidth: 'auto' } } : {},
+    margin: { left: m, right: m },
+    didParseCell: function(data) {
+      if (data.section === 'body' && passes[data.row.index] && passes[data.row.index].r) {
+        data.cell.styles.fillColor = [255, 240, 240];
+        data.cell.styles.textColor = [163, 45, 45];
+      }
+    }
+  });
+}
+
+function _pdfInfoBlock(doc, sondage, m, y) {
+  const passes = sondage.passes || [];
+  const prof = (profPassesCm(passes)/100).toFixed(2) + ' m';
+  const refus = passes.length && passes[passes.length-1].r;
+  const eau = (sondage.niveauEau != null) ? sondage.niveauEau + ' m' : 'Non rencontré';
+  const cote = (sondage.cote != null) ? sondage.cote + ' m' : '—';
+  const arret = passes.length ? (refus ? 'Refus' : 'Arrêt opérateur') : '—';
+  doc.autoTable({
+    startY: y,
+    head: [['Opérateur', 'Date', 'Prof. atteinte', 'Eau', 'Cote réf.', 'Arrêt']],
+    body: [[(DB.operateur||'—'), (DB.date||'—'), prof, eau, cote, arret]],
+    theme: 'grid',
+    headStyles: { fillColor: [24,95,165], textColor: 255, fontSize: 7.5 },
+    bodyStyles: { fontSize: 8, halign: 'center' },
+    margin: { left: m, right: m }
+  });
+}
+
+function _pdfCourt(sondage) {
+  if (!sondage || !(sondage.passes||[]).length) { alert('Aucune donnée à exporter pour ce sondage.'); return; }
+  try {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.setTextColor(0,0,0); doc.setDrawColor(0,0,0); doc.setFillColor(255,255,255);
+  const m = 14;
+  _pdfHeader(doc, sondage, m);
+  doc.setLineWidth(0.3); doc.setDrawColor(180); doc.line(m, 27, 210-m, 27);
+  _pdfInfoBlock(doc, sondage, m, 32);
+  // Layout: tableau à gauche, courbe à droite
+  const tabY = doc.lastAutoTable.finalY + 4;
+  doc.autoTable({
+    startY: tabY,
+    head: [['De (m)','À (m)','N','Tiges','qd']],
+    body: (sondage.passes||[]).map(p => {
+      const qd = qdPasse(p);
+      return [(p.d0/100).toFixed(2),(p.d1/100).toFixed(2),String(p.c),String(p.n),qd!=null?qd.toFixed(2):(p.r?'REF':'—')];
+    }),
+    theme: 'striped',
+    headStyles: { fillColor: [40,40,40], textColor: 255, fontSize: 7 },
+    bodyStyles: { fontSize: 7, halign: 'center' },
+    margin: { left: m, right: 110 },
+    tableWidth: 80
+  });
+  _pdfDrawChart(doc, sondage, 100, tabY, 100, 200);
+  doc.setFontSize(7); doc.setTextColor(120);
+  doc.text('qd = résistance dynamique de pointe · Norme PDL NF P 94-115', m, 290);
+  _savePdf(doc, exportName([chantierSlug(), sondage.nom, DB.date || today(), 'court'], 'pdf'));
+  } catch(e) { alert('Erreur PDF court: ' + e.message); console.error(e); }
+}
+
+function _pdfComplet(sondage) {
+  if (!sondage || !(sondage.passes||[]).length) { alert('Aucune donnée à exporter pour ce sondage.'); return; }
+  try {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.setTextColor(0,0,0); doc.setDrawColor(0,0,0); doc.setFillColor(255,255,255);
+  const m = 14;
+  _pdfHeader(doc, sondage, m);
+  doc.setLineWidth(0.3); doc.setDrawColor(180); doc.line(m, 27, 210-m, 27);
+  _pdfInfoBlock(doc, sondage, m, 32);
+  // Params penetrometre
+  doc.setFontSize(7); doc.setTextColor(80);
+  const p = DB.cfg;
+  doc.text('Paramètres : M='+p.M+'kg · h='+p.h+'m · Mg='+p.Mg+' · Mt='+p.Mt+' · Mp='+p.Mp+' · A='+p.A+'cm² · Lt='+p.Lt+'m', m, doc.lastAutoTable.finalY + 4);
+  doc.setTextColor(0);
+  // Chart
+  const chartY = doc.lastAutoTable.finalY + 8;
+  _pdfDrawChart(doc, sondage, m, chartY, 90, 110);
+  // Table
+  doc.autoTable({
+    startY: chartY,
+    head: [['De','À','N','T','qd']],
+    body: (sondage.passes||[]).map(p => {
+      const qd = qdPasse(p);
+      return [(p.d0/100).toFixed(2),(p.d1/100).toFixed(2),String(p.c),String(p.n),qd!=null?qd.toFixed(2):(p.r?'REF':'—')];
+    }),
+    theme: 'striped',
+    headStyles: { fillColor: [40,40,40], textColor: 255, fontSize: 6.5, halign:'center' },
+    bodyStyles: { fontSize: 6.5, halign: 'center' },
+    margin: { left: 110, right: m },
+    tableWidth: 86
+  });
+  // Observations
+  let obsY = Math.max(chartY + 115, doc.lastAutoTable.finalY + 5);
+  if (sondage.observations && sondage.observations.trim()) {
+    doc.setFontSize(9); doc.setFont(undefined, 'bold');
+    doc.text('Observations', m, obsY);
+    doc.setFont(undefined, 'normal'); doc.setFontSize(8);
+    const lines = doc.splitTextToSize(sondage.observations, 210 - 2*m);
+    doc.text(lines, m, obsY + 5);
+    obsY += 5 + lines.length * 4;
+  }
+  // GPS
+  if (sondage.gps) {
+    doc.setFontSize(8);
+    doc.text('GPS : ' + sondage.gps.lat.toFixed(6) + ', ' + sondage.gps.lon.toFixed(6) + (sondage.gps.acc>0 ? ' (±'+sondage.gps.acc+'m)' : ''), m, obsY + 4);
+    obsY += 6;
+  }
+  // Photos page(s)
+  const photos = sondage.photos || [];
+  if (photos.length) {
+    doc.addPage();
+    doc.setFontSize(12); doc.setFont(undefined, 'bold');
+    doc.text('Photos du site — ' + (sondage.nom||''), m, 18);
+    doc.setFont(undefined, 'normal');
+    let px = m, py = 26;
+    const pw = (210 - 3*m) / 2, ph = 60;
+    photos.forEach((ph_, i) => {
+      try { doc.addImage(ph_.dataUrl, 'JPEG', px, py, pw, ph); } catch(e) {}
+      doc.setFontSize(7);
+      doc.text(ph_.caption || ('Photo '+(i+1)), px + pw/2, py + ph + 3, { align: 'center' });
+      if (i % 2 === 0) { px = m + pw + m; }
+      else { px = m; py += ph + 8; if (py + ph > 280) { doc.addPage(); py = 18; } }
+    });
+  }
+  doc.setFontSize(7); doc.setTextColor(120,120,120);
+  doc.text('qd = résistance dynamique de pointe · Norme PDL NF P 94-115', m, 290);
+  _savePdf(doc, exportName([chantierSlug(), sondage.nom, DB.date || today(), 'complet'], 'pdf'));
+  } catch(e) { alert('Erreur PDF complet: ' + e.message); console.error(e); }
+}
+
+function _pdfMulti() {
+  if (!DB.sondages.length) { alert('Aucun sondage à exporter.'); return; }
+  const valid = DB.sondages.filter(s => (s.passes||[]).length > 0);
+  if (!valid.length) { alert('Aucun sondage avec des données.'); return; }
+  try {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.setTextColor(0,0,0); doc.setDrawColor(0,0,0); doc.setFillColor(255,255,255);
+  const m = 14;
+  // Page de garde
+  doc.setFontSize(20); doc.setFont(undefined, 'bold');
+  doc.text('Synthèse des sondages PDL', 105, 40, { align: 'center' });
+  doc.setFontSize(14); doc.setFont(undefined, 'normal');
+  doc.text(DB.chantier || 'Chantier non renseigné', 105, 55, { align: 'center' });
+  doc.setFontSize(10);
+  doc.text('Opérateur : ' + (DB.operateur||'—'), 105, 65, { align: 'center' });
+  doc.text('Date : ' + (DB.date||'—'), 105, 71, { align: 'center' });
+  doc.text(valid.length + ' sondage(s)', 105, 77, { align: 'center' });
+  // Tableau résumé
+  const summary = valid.map(s => {
+    const passes = s.passes || [];
+    const refus = passes.length && passes[passes.length-1].r;
+    const totalCoups = passes.reduce((a,p)=>a+p.c,0);
+    const qdMax = Math.max(...passes.filter(p=>!p.r&&p.c>0).map(p=>qdPasse(p)||0));
+    return [
+      s.nom || '—',
+      passes.length,
+      (profPassesCm(passes)/100).toFixed(2),
+      (s.niveauEau != null) ? s.niveauEau.toFixed(2) : '—',
+      refus ? 'Refus' : (passes.length ? 'Op.' : '—'),
+      isFinite(qdMax) && qdMax > 0 ? qdMax.toFixed(2) : '—'
+    ];
+  });
+  doc.autoTable({
+    startY: 90,
+    head: [['Sondage', 'Passes', 'Prof. (m)', 'Eau (m)', 'Arrêt', 'qd max']],
+    body: summary,
+    theme: 'grid',
+    headStyles: { fillColor: [24,95,165], textColor: 255, fontSize: 9 },
+    bodyStyles: { fontSize: 9, halign: 'center' },
+    margin: { left: m, right: m }
+  });
+  doc.setFontSize(7); doc.setTextColor(120);
+  doc.text('qd = résistance dynamique de pointe · Norme PDL NF P 94-115', m, 290);
+  // Une page courte par sondage
+  valid.forEach(sondage => {
+    doc.addPage();
+    doc.setTextColor(0);
+    _pdfHeader(doc, sondage, m);
+    doc.setLineWidth(0.3); doc.setDrawColor(180); doc.line(m, 27, 210-m, 27);
+    _pdfInfoBlock(doc, sondage, m, 32);
+    const tabY = doc.lastAutoTable.finalY + 4;
+    doc.autoTable({
+      startY: tabY,
+      head: [['De','À','N','T','qd']],
+      body: (sondage.passes||[]).map(p => {
+        const qd = qdPasse(p);
+        return [(p.d0/100).toFixed(2),(p.d1/100).toFixed(2),String(p.c),String(p.n),qd!=null?qd.toFixed(2):(p.r?'REF':'—')];
+      }),
+      theme: 'striped',
+      headStyles: { fillColor: [40,40,40], textColor: 255, fontSize: 6.5, halign:'center' },
+      bodyStyles: { fontSize: 6.5, halign: 'center' },
+      margin: { left: m, right: 110 },
+      tableWidth: 80
+    });
+    _pdfDrawChart(doc, sondage, 100, tabY, 100, 180);
+    doc.setFontSize(7); doc.setTextColor(120);
+    doc.text('qd = résistance dynamique de pointe · Norme PDL NF P 94-115', m, 290);
+  });
+  _savePdf(doc, exportName([chantierSlug(), DB.date || today(), 'synthese'], 'pdf'));
+  } catch(e) { alert('Erreur PDF multi: ' + e.message); console.error(e); }
+}
+
+// ══ EXPORT EXCEL MULTI-SONDAGES ════════════════════════════════════════
+function exportAllExcel() {
+  if (typeof XLSX === 'undefined' || !XLSX.utils || !XLSX.writeFile) {
+    alert("Bibliothèque Excel non chargée."); return;
+  }
+  const valid = DB.sondages.filter(s => (s.passes||[]).length > 0);
+  if (!valid.length) { alert('Aucun sondage avec données.'); return; }
+  const wb = XLSX.utils.book_new();
+  // Synthèse
+  const synth = [
+    ['Synthèse PDL — ' + (DB.chantier || 'Chantier')],
+    ['Opérateur', DB.operateur || '—'],
+    ['Date',      DB.date || '—'],
+    [],
+    ['Sondage','Passes','Profondeur (m)','Eau (m)','Cote ref (m)','Arrêt','qd max (MPa)']
+  ];
+  valid.forEach(s => {
+    const passes = s.passes || [];
+    const refus = passes.length && passes[passes.length-1].r;
+    const qds = passes.filter(p=>!p.r&&p.c>0).map(p=>qdPasse(p)).filter(x=>x);
+    const qdMax = qds.length ? Math.max(...qds) : 0;
+    synth.push([
+      s.nom||'—',
+      passes.length,
+      +(profPassesCm(passes)/100).toFixed(2),
+      (s.niveauEau!=null) ? s.niveauEau : 'Non rencontré',
+      (s.cote!=null) ? s.cote : '—',
+      refus ? 'Refus' : 'Arrêt opérateur',
+      qdMax > 0 ? +qdMax.toFixed(2) : 'NA'
+    ]);
+  });
+  const wsSynth = XLSX.utils.aoa_to_sheet(synth);
+  wsSynth['!cols'] = [{wch:14},{wch:10},{wch:14},{wch:14},{wch:12},{wch:18},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, wsSynth, 'Synthèse');
+  // Une feuille par sondage
+  valid.forEach(s => {
+    const data = [
+      ['Sondage', s.nom||'—'],
+      ['Chantier', DB.chantier||'—'],
+      ['Date', DB.date||'—'],
+      ['Opérateur', DB.operateur||'—'],
+      ['Profondeur atteinte — grille (m)', +(profPassesCm(s.passes)/100).toFixed(2)],
+      ['Profondeur atteinte — mesurée (m)', profMesureeCm(s.passes)!==null ? +(profMesureeCm(s.passes)/100).toFixed(3) : '—'],
+      ['Niveau d\'eau (m)', s.niveauEau!=null ? s.niveauEau : 'Non rencontré'],
+      ['Cote de référence (m)', s.cote!=null ? s.cote : '—'],
+      ['GPS', s.gps ? s.gps.lat+', '+s.gps.lon : '—'],
+      ['Observations', s.observations||''],
+      [],
+      ['Prof. début (m)','Prof. fin (m)','Coups (N)','Tiges','qd normalisé (MPa)',
+       'Enfonc. mesuré (mm)','e/N mesuré (mm)','qd mesuré (MPa)','Passe partielle',
+       'Refus','Note','Timestamp']
+    ];
+    (s.passes||[]).forEach(p => {
+      const qd = qdPasse(p), qdM = qdMesure(p), eN = eNPasse(p);
+      data.push([
+        +(p.d0/100).toFixed(2),+(p.d1/100).toFixed(2),
+        p.c, p.n,
+        qd!=null ? +qd.toFixed(3) : 'NA',
+        (p.e > 0) ? +p.e.toFixed(1) : '',
+        eN !== null ? +eN.toFixed(2) : '',
+        qdM !== null ? +qdM.toFixed(3) : '',
+        p.part ? 'OUI' : '',
+        p.r ? 'OUI' : 'NON',
+        p.note||'', p.t
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = [{wch:14},{wch:14},{wch:10},{wch:8},{wch:16},
+                   {wch:18},{wch:16},{wch:16},{wch:14},{wch:8},{wch:30},{wch:22}];
+    XLSX.utils.book_append_sheet(wb, ws, (s.nom||'Sondage').slice(0,31));
+  });
+  const filename = exportName([chantierSlug(), DB.date || today(), 'chantier'], 'xlsx');
+  _saveXlsx(wb, filename);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    if (reg.update) reg.update();
+    window.addEventListener('focus', () => { try { reg.update(); } catch(e){} });
+    reg.addEventListener('updatefound', () => {
+      const newW = reg.installing;
+      if (newW) newW.addEventListener('statechange', () => {
+        if (newW.state === 'installed' && navigator.serviceWorker.controller) {
+          newW.postMessage({ type: 'SKIP_WAITING' });
+        }
+      });
+    });
+  }).catch(()=>{});
+  let _reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!_reloaded) { _reloaded = true; window.location.reload(); }
+  });
+}
+load();
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.0/dist/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>
