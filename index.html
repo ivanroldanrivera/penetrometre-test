@@ -267,7 +267,7 @@
 <div class="app">
 
   <div class="topbar">
-    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v45</span></div>
+    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v48</span></div>
     <div class="topbar-row">
       <div class="topbar-title" id="topbar-title">SP1</div>
       <div class="save-chip" id="save-status">—</div>
@@ -448,12 +448,9 @@
       <div id="map" style="display:none;height:260px;width:100%;border-radius:9px;margin-top:12px;overflow:hidden;"></div>
       <div id="map-drag-hint" style="display:none;font-size:10px;color:#6B6560;text-align:center;margin-top:5px;">☝ Faites glisser le marqueur pour ajuster la position</div>
     </div>
-    <div class="data-btns">
-      <button class="btn-blue" onclick="exportData()">⬇ Exporter Excel</button>
-      <button class="btn-red"  onclick="nouveauSondage()">🗑 Nouveau sondage</button>
-    </div>
+    <button class="btn-blue" style="width:100%;padding:16px;font-size:15px;background:var(--green);margin-bottom:8px;" onclick="exportTout()">⬇ Exporter ce sondage — Excel + PV + diagramme</button>
     <div style="margin-bottom:8px;">
-      <button class="btn-blue" style="width:100%;background:var(--green);" onclick="generatePDF()">🖼 Image annexe / diagramme</button>
+      <button class="btn-red" style="width:100%;" onclick="nouveauSondage()">🗑 Nouveau sondage</button>
     </div>
     <div class="card" id="stats-card" style="display:none">
       <div class="stats-row" id="stats-row"></div>
@@ -537,10 +534,6 @@
     <div class="card">
       <div class="clabel">Photos du chantier</div>
       <div id="chantier-photos-grid" class="photos-grid"><div class="empty">Aucune photo</div></div>
-    </div>
-    <div class="data-btns">
-      <button class="btn-blue" onclick="exportAllExcel()">⬇ Excel (chantier complet)</button>
-      <button class="btn-blue" style="background:var(--green);" onclick="generatePDF()">🖼 Images / diagrammes</button>
     </div>
   </div>
 
@@ -684,6 +677,19 @@
       <button class="mbtn mbtn-cancel" onclick="closeEditModalDirect()">Annuler</button>
       <button class="mbtn mbtn-delete" onclick="deleteRow()">🗑 Supprimer</button>
       <button class="mbtn mbtn-ok"     onclick="saveRow()">✓ OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EXPORT : progression puis remise des fichiers ══ -->
+<div class="modal-overlay hidden" id="export-modal">
+  <div class="modal">
+    <div class="modal-title">Export</div>
+    <div class="modal-sub" id="export-status">Préparation…</div>
+    <div id="export-files" style="font-size:12px;line-height:1.8;color:var(--text);word-break:break-all;"></div>
+    <div class="modal-btns-2" id="export-btns" style="display:none;">
+      <button class="mbtn mbtn-cancel" onclick="exportFermer()">Fermer</button>
+      <button class="mbtn mbtn-ok" id="export-go" onclick="exportLivrer()">📤 Enregistrer</button>
     </div>
   </div>
 </div>
@@ -2319,8 +2325,8 @@ function exportChartPDF() {
   }
 }
 
-function exportXLSX() {
-  if (!S.passes.length) { alert('Aucune donnée à exporter.'); return; }
+function exportXLSX(returnWb) {
+  if (!S.passes.length) { if (!returnWb) alert('Aucune donnée à exporter.'); return null; }
   const c = S.cfg;
   const photoCount = (S.photos || []).length;
 
@@ -2388,6 +2394,7 @@ function exportXLSX() {
   XLSX.utils.book_append_sheet(wb, wsInfo, 'Info');
   XLSX.utils.book_append_sheet(wb, wsData, 'Données');
 
+  if (returnWb) return wb;
   const filename = exportName([chantierSlug(), c.sondage, c.date || today()], 'xlsx');
   _saveXlsx(wb, filename);
 }
@@ -3443,12 +3450,12 @@ function _pdfMulti() {
 }
 
 // ══ EXPORT EXCEL MULTI-SONDAGES ════════════════════════════════════════
-function exportAllExcel() {
+function exportAllExcel(returnWb) {
   if (typeof XLSX === 'undefined' || !XLSX.utils || !XLSX.writeFile) {
-    alert("Bibliothèque Excel non chargée."); return;
+    if (!returnWb) alert("Bibliothèque Excel non chargée."); return null;
   }
   const valid = DB.sondages.filter(s => (s.passes||[]).length > 0);
-  if (!valid.length) { alert('Aucun sondage avec données.'); return; }
+  if (!valid.length) { if (!returnWb) alert('Aucun sondage avec données.'); return null; }
   const wb = XLSX.utils.book_new();
   // Synthèse
   const synth = [
@@ -3513,8 +3520,150 @@ function exportAllExcel() {
                    {wch:18},{wch:16},{wch:16},{wch:14},{wch:8},{wch:30},{wch:22}];
     XLSX.utils.book_append_sheet(wb, ws, (s.nom||'Sondage').slice(0,31));
   });
+  if (returnWb) return wb;
   const filename = exportName([chantierSlug(), DB.date || today(), 'chantier'], 'xlsx');
   _saveXlsx(wb, filename);
+}
+
+// ══ EXPORT UNIQUE : Excel + PV (image annexe) + diagramme de coupe ════
+// Un seul bouton, un seul lot de fichiers, tous nommés
+//   Chantier_Sondage_AAAAMMJJ-HHMM_type.ext
+// avec le même horodatage pour tout le lot.
+// Les images sont produites par rapport.html, chargé dans un cadre caché :
+// on réutilise exactement le même rendu que l'aperçu du rapport.
+const _IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let _exportFiles = [];
+
+function _horodatage() {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes());
+}
+
+function _exportStatus(txt) {
+  const el = document.getElementById('export-status'); if (el) el.textContent = txt;
+}
+
+function _chargerRapportCache() {
+  return new Promise((resolve, reject) => {
+    const old = document.getElementById('rapport-frame'); if (old) old.remove();
+    const fr = document.createElement('iframe');
+    fr.id = 'rapport-frame';
+    // Hors écran mais rendu (display:none empêcherait la mise en page)
+    fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:1500px;border:0;';
+    let fini = false;
+    const t = setTimeout(() => { if (!fini) { fini = true; reject(new Error('Chargement du rapport trop long')); } }, 30000);
+    fr.onload = () => {
+      // Attendre que html2canvas et l'API d'export soient prêts
+      const t0 = Date.now();
+      (function attendre() {
+        const w = fr.contentWindow;
+        if (w && typeof w.PDL_EXPORT === 'function' && typeof w.html2canvas !== 'undefined') {
+          fini = true; clearTimeout(t); resolve(w); return;
+        }
+        if (Date.now() - t0 > 20000) { fini = true; clearTimeout(t); reject(new Error("Bibliothèque d'image non chargée (hors-ligne ?)")); return; }
+        setTimeout(attendre, 150);
+      })();
+    };
+    fr.src = 'rapport.html?embed=1';
+    document.body.appendChild(fr);
+  });
+}
+
+async function exportTout() {
+  // Export sondage par sondage : toujours le sondage actif, sans question.
+  if (!S || !(S.passes || []).length) {
+    alert('Le sondage « ' + (S ? S.nom : '—') + ' » ne contient aucune passe.\n\n' +
+          "Basculez sur le sondage à exporter depuis l'onglet Chantier.");
+    return;
+  }
+  const tout = false;
+  const liste = [S];
+
+  saveFlush(); save();
+  const ts = _horodatage(), ch = DB.chantier || 'Chantier';
+  _exportFiles = [];
+  document.getElementById('export-files').innerHTML = '';
+  document.getElementById('export-btns').style.display = 'none';
+  document.getElementById('export-modal').classList.remove('hidden');
+
+  try {
+    // 1) Excel
+    _exportStatus('Excel…');
+    const xlsxPret = typeof XLSX !== 'undefined' && XLSX.utils && XLSX.write;
+    if (xlsxPret) {
+      const wb = tout ? exportAllExcel(true) : exportXLSX(true);
+      if (wb) {
+        const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        _exportFiles.push(new File([out],
+          exportName(tout ? [ch, ts, 'donnees_chantier'] : [ch, S.nom, ts, 'donnees'], 'xlsx'),
+          { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      }
+    } else {
+      alert("Bibliothèque Excel non chargée (hors-ligne ?) : l'Excel est sauté, les images sont exportées.");
+    }
+
+    // 2) PV + diagramme, par sondage
+    _exportStatus('Préparation des images…');
+    const w = await _chargerRapportCache();
+    const imgs = await w.PDL_EXPORT(liste.map(x => x.id), (i, n, nom) =>
+      _exportStatus('Images ' + i + '/' + n + ' — ' + nom + '…'));
+    imgs.forEach(r => {
+      _exportFiles.push(new File([r.pv],   exportName([ch, r.nom, ts, 'PV'], 'png'),        { type: 'image/png' }));
+      _exportFiles.push(new File([r.diag], exportName([ch, r.nom, ts, 'diagramme'], 'png'), { type: 'image/png' }));
+    });
+  } catch(e) {
+    console.error(e);
+    alert('Erreur pendant l\'export : ' + ((e && e.message) || e));
+  } finally {
+    const fr = document.getElementById('rapport-frame'); if (fr) fr.remove();
+  }
+
+  if (!_exportFiles.length) { exportFermer(); return; }
+  document.getElementById('export-files').innerHTML =
+    _exportFiles.map(f => '• ' + f.name + ' <span style="color:var(--text2)">(' + Math.round(f.size / 1024) + ' Ko)</span>').join('<br>');
+
+  // Android / ordinateur : téléchargement direct (le partage Android
+  // convertit les PNG en JPEG). iPhone : partage, qui demande un geste de
+  // l'utilisateur — le bouton « Enregistrer » le fournit.
+  if (!_IS_IOS) {
+    _exportStatus('Téléchargement de ' + _exportFiles.length + ' fichiers…');
+    await exportLivrer();
+    _exportStatus('✓ ' + _exportFiles.length + ' fichiers dans Téléchargements');
+    document.getElementById('export-go').textContent = '⬇ Re-télécharger';
+  } else {
+    _exportStatus(_exportFiles.length + ' fichiers prêts. Touchez « Enregistrer » puis « Enregistrer dans Fichiers ».');
+    document.getElementById('export-go').textContent = '📤 Enregistrer';
+  }
+  document.getElementById('export-btns').style.display = '';
+}
+
+async function exportLivrer() {
+  const files = _exportFiles;
+  if (!files.length) return;
+  if (_IS_IOS) {
+    try {
+      if (navigator.canShare && navigator.share && navigator.canShare({ files })) {
+        await navigator.share({ files });          // jamais de title/text/url : iOS enverrait le lien
+        _exportStatus('✓ Fichiers transmis');
+        return;
+      }
+    } catch(e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  for (const f of files) {
+    const url = URL.createObjectURL(f);
+    const a = document.createElement('a');
+    a.href = url; a.download = f.name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { try { document.body.removeChild(a); } catch(e){} URL.revokeObjectURL(url); }, 1500);
+    await new Promise(r => setTimeout(r, 700));   // Chrome bloque les rafales trop serrées
+  }
+}
+
+function exportFermer() {
+  document.getElementById('export-modal').classList.add('hidden');
 }
 
 if ('serviceWorker' in navigator) {
