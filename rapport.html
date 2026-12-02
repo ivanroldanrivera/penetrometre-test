@@ -53,58 +53,68 @@
     background-size: 16px 16px; background-position: 0 0,0 8px,8px -8px,-8px 0; }
   .diag-previews img { display: block; }
 
-  /* ── ZONE ANNEXE : 170 × 210 mm ──
-     Style aligné sur le rapport G2 Terrastice : graphiques type Excel
-     (texte gris #595959, grille #D9D9D9, losanges jaunes), tableaux à
-     en-tête bleu #215C98 et filets noirs, cadres de texte gris. */
+  /* ── ZONE ANNEXE : 170 × 210 mm ── */
   .annexe {
     width: 170mm; height: 210mm;
     margin: 0 auto;
     background: #FFFFFF;
-    padding: 2mm 1mm 1.5mm;
+    padding: 3mm 3mm 2.5mm;
     display: flex; flex-direction: column;
     overflow: hidden;
     box-shadow: 0 2px 18px rgba(0,0,0,0.18);
-    font-family: Aptos, 'Aptos Narrow', Calibri, Carlito, Arial, Helvetica, sans-serif;
-    color: #000;
   }
-  .ax-head { display: flex; gap: 4mm; align-items: flex-start; }
-  .ax-ttl  { font-size: 4.6mm; color: #595959; text-align: center; margin-bottom: 2.5mm; }
 
-  /* Tableaux d'identification : libellé bleu / valeur blanche */
-  table.ax-id { border-collapse: collapse; font-size: 2.65mm; table-layout: fixed; }
-  table.ax-id td { border: 0.2mm solid #000; padding: 0.7mm 1.5mm; height: 4.6mm; vertical-align: middle; }
-  table.ax-id td.k { background: #215C98; color: #fff; text-align: center; width: 27mm; }
-  table.ax-id td.v { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ax-map   { width: 40mm; flex-shrink: 0; display: none; flex-direction: column; }
-  .ax-map-img { height: 23.4mm; border: 0.2mm solid #000; background: #F2F2F2; overflow: hidden; }
+  /* Titre */
+  .ax-title { display: flex; justify-content: space-between; align-items: flex-end;
+              padding-bottom: 2mm; border-bottom: 0.6mm solid var(--navy); position: relative; }
+  .ax-title::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1.3mm;
+                     border-bottom: 0.3mm solid var(--gold); }
+  .ax-kicker { font-size: 2.6mm; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); font-weight: 700; }
+  .ax-name   { font-size: 6.4mm; font-weight: 700; color: var(--ink); line-height: 1.05; margin-top: 0.8mm; }
+  .ax-norm   { text-align: right; font-size: 2.6mm; color: var(--ink2); line-height: 1.45; }
+  .ax-norm b { color: var(--navy); }
+
+  /* Identification */
+  .ax-ident { display: flex; gap: 2.5mm; margin-top: 4mm; align-items: stretch; }
+  .ax-grid  { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.3mm; align-content: start; }
+  .ax-cell  { background: var(--tint); border-left: 0.6mm solid var(--navy); padding: 1.2mm 1.8mm 1.3mm; min-width: 0; }
+  .ax-cell.wide { grid-column: span 2; }
+  .ax-lbl   { font-size: 2.1mm; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ax-val   { font-size: 3.1mm; font-weight: 700; color: var(--ink); margin-top: 0.3mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ax-map   { width: 58mm; flex-shrink: 0; display: none; flex-direction: column; }
+  .ax-map-img { flex: 1; min-height: 26mm; border: 0.25mm solid var(--rule); background: #ECECEC; overflow: hidden; }
   .ax-map-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .ax-map-cap { font-size: 1.9mm; color: #595959; text-align: right; margin-top: 0.4mm; }
+  .ax-map-cap { font-size: 1.9mm; color: var(--ink3); text-align: right; margin-top: 0.5mm; }
+  .ax-map-img .no-data { font-size: 2.2mm; text-align: center; padding: 0 2mm; }
 
-  /* Cadre de texte gris (comme les encadrés du rapport) */
-  .ax-box { border: 0.25mm solid #BCBCBC; padding: 1.2mm 2mm; font-size: 2.45mm; line-height: 1.45; color: #000; }
-  .ax-params { margin-top: 2.5mm; }
+  /* Paramètres */
+  .ax-params { margin-top: 2.2mm; font-size: 2.35mm; color: var(--ink2); line-height: 1.45;
+               border-top: 0.2mm solid var(--rule); border-bottom: 0.2mm solid var(--rule); padding: 1mm 0; }
+  .ax-params b { color: var(--navy); }
 
-  .ax-sec  { font-size: 3mm; color: #595959; text-align: center; margin-bottom: 1.2mm; }
-  .ax-main  { flex: 1; min-height: 0; display: flex; gap: 3mm; margin-top: 3mm; }
+  /* Résultats : tableau + courbe */
+  .ax-sec   { font-size: 2.4mm; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); font-weight: 700; margin-bottom: 1.2mm; }
+  .ax-main  { flex: 1; min-height: 0; display: flex; gap: 4mm; margin-top: 3mm; }
   .ax-tables{ display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; }
-  .ax-tables-row { display: flex; gap: 1.5mm; flex: 0 0 auto; align-items: flex-start; }
+  .ax-tables-row { display: flex; gap: 2mm; flex: 0 0 auto; align-items: flex-start; }
   .ax-chart { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .ax-chart-box { flex: 1; min-height: 0; }
-  .ax-chart-box img { display: block; }
-  .ax-tfoot { font-size: 2.1mm; color: #595959; margin-top: 1mm; }
+  .ax-tfoot { font-size: 2.2mm; color: var(--ink2); margin-top: 1mm; }
 
   table.ax-t { border-collapse: collapse; table-layout: fixed; }
-  table.ax-t th { background: #215C98; color: #fff; font-weight: 400; text-align: center; padding: 0; border: 0.2mm solid #000; }
-  table.ax-t td { text-align: center; padding: 0; border: 0.2mm solid #000; color: #000; font-variant-numeric: tabular-nums; }
-  table.ax-t tr.refus td { color: #C00000; font-weight: 700; }
+  table.ax-t th { background: var(--navy); color: #fff; font-weight: 700; text-align: center; padding: 0; }
+  table.ax-t td { text-align: center; padding: 0; border-bottom: 0.15mm solid #DADADA; font-variant-numeric: tabular-nums; }
+  table.ax-t tr:nth-child(even) td { background: var(--tint); }
+  table.ax-t tr.refus td { background: #FBEAEA; color: var(--red); font-weight: 700; }
 
-  /* Observations : titre souligné, comme sur la page Investigations */
+  /* Observations / notes */
   .ax-obs { margin-top: 2.5mm; flex-shrink: 0; display: none; }
-  .ax-obs-t { font-size: 3.2mm; color: #000; padding-bottom: 0.8mm; border-bottom: 0.25mm solid #000; margin-bottom: 1.2mm; }
-  .ax-obs-body { font-size: 2.45mm; line-height: 1.4; white-space: pre-wrap; max-height: 20mm; overflow: hidden; }
+  .ax-obs-body { font-size: 2.45mm; line-height: 1.4; color: var(--ink2); white-space: pre-wrap;
+                 background: var(--tint); border-left: 0.6mm solid var(--gold); padding: 1.3mm 2mm;
+                 max-height: 21mm; overflow: hidden; }
 
-  .no-data { display: flex; align-items: center; justify-content: center; height: 100%; color: #595959; font-size: 3.5mm; }
+  .no-data { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--ink3); font-size: 3.5mm; }
+
   @media print {
     body { background: #fff; padding: 0; }
     .toolbar, .toolbar-note, .diag-zone { display: none; }
@@ -118,7 +128,7 @@
   <span class="toolbar-title">Annexe PDL — aperçu</span>
   <button class="tbtn tbtn-load" onclick="loadFromStorage()">↺ Recharger</button>
   <button class="tbtn tbtn-img" id="btn-img" onclick="saveImage()">🖼 Télécharger l'image</button>
-  <button class="tbtn tbtn-diag" id="btn-diag" onclick="saveDiagrams()">📈 Diagramme(s) PNG sans fond</button>
+  <button class="tbtn tbtn-diag" id="btn-diag" onclick="saveDiagrams()">📈 Diagramme(s) PNG</button>
 </div>
 <div class="toolbar-note">
   Image PNG 170 × 210 mm à 400 dpi (2677 × 3307 px) : largeur de la zone de texte (marges de 20 mm)
@@ -128,30 +138,38 @@
 <div class="preview-scroll">
 <div class="annexe" id="annexe">
 
-  <div class="ax-ttl" id="ax-name">Essai au pénétromètre dynamique léger — Sondage —</div>
+  <div class="ax-title">
+    <div>
+      <div class="ax-kicker">Essai au pénétromètre dynamique léger</div>
+      <div class="ax-name" id="ax-name">Sondage —</div>
+    </div>
+    <div class="ax-norm">
+      <b>NF P 94-115</b><br>
+      <span id="ax-date-top">—</span>
+    </div>
+  </div>
 
-  <div class="ax-head">
-    <table class="ax-id" style="width:66mm;">
-      <tr><td class="k">Chantier</td><td class="v" id="ax-chantier">—</td></tr>
-      <tr><td class="k">Sondage</td><td class="v" id="ax-sondage">—</td></tr>
-      <tr><td class="k">Date</td><td class="v" id="ax-date">—</td></tr>
-      <tr><td class="k">Opérateur</td><td class="v" id="ax-operateur">—</td></tr>
-      <tr><td class="k">Coordonnées GPS</td><td class="v" id="ax-gps">—</td></tr>
-    </table>
-    <table class="ax-id" style="flex:1;">
-      <tr><td class="k">Profondeur atteinte</td><td class="v" id="ax-prof">—</td></tr>
-      <tr><td class="k">Condition d'arrêt</td><td class="v" id="ax-arret">—</td></tr>
-      <tr><td class="k">Niveau d'eau</td><td class="v" id="ax-eau">—</td></tr>
-      <tr><td class="k">Cote de référence</td><td class="v" id="ax-cote">—</td></tr>
-      <tr><td class="k">q<sub>d</sub> max</td><td class="v" id="ax-qdmax">—</td></tr>
-    </table>
+  <div class="ax-ident">
+    <div class="ax-grid">
+      <div class="ax-cell wide"><div class="ax-lbl">Chantier</div><div class="ax-val" id="ax-chantier">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Date</div><div class="ax-val" id="ax-date">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Opérateur</div><div class="ax-val" id="ax-operateur">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Prof. atteinte</div><div class="ax-val" id="ax-prof">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Condition d'arrêt</div><div class="ax-val" id="ax-arret">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Niveau d'eau</div><div class="ax-val" id="ax-eau">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Cote de référence</div><div class="ax-val" id="ax-cote">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl"><span style="text-transform:none">q<sub>d</sub></span> max</div><div class="ax-val" id="ax-qdmax">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Latitude</div><div class="ax-val" id="ax-lat">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Longitude</div><div class="ax-val" id="ax-lon">—</div></div>
+      <div class="ax-cell"><div class="ax-lbl">Nombre de passes</div><div class="ax-val" id="ax-npasses">—</div></div>
+    </div>
     <div class="ax-map" id="ax-map">
       <div class="ax-map-img" id="ax-map-img"></div>
       <div class="ax-map-cap">Fond © IGN Géoportail</div>
     </div>
   </div>
 
-  <div class="ax-box ax-params" id="ax-params">—</div>
+  <div class="ax-params" id="ax-params">—</div>
 
   <div class="ax-main" id="ax-main">
     <div class="ax-tables" id="ax-tables">
@@ -159,12 +177,13 @@
       <div class="ax-tables-row" id="ax-tables-row"></div>
     </div>
     <div class="ax-chart">
+      <div class="ax-sec">Pénétrogramme</div>
       <div class="ax-chart-box" id="ax-chart-box"></div>
     </div>
   </div>
 
   <div class="ax-obs" id="ax-obs">
-    <div class="ax-obs-t">Observations</div>
+    <div class="ax-sec">Observations</div>
     <div class="ax-obs-body" id="ax-obs-body"></div>
   </div>
 
@@ -191,8 +210,8 @@
 // ══ FORMAT DE SORTIE ══════════════════════════════════════════════════
 // « Feuille neuve » Terrastice (A4 portrait) : le texte y est placé avec des
 // marges de 20 mm (x 20 → 190 mm), entre le cartouche (y 42,8 mm) et le pied
-// de page (y 272 mm). L'image fait donc 170 mm de large et 210 mm de haut,
-// pour tenir dans la zone de texte de Word sans être repoussée page suivante.
+// de page (y 272 mm). L'image fait donc 170 × 210 mm, pour tenir dans la
+// zone de texte de Word sans être repoussée à la page suivante.
 const OUT_MM  = { w: 170, h: 210 };
 const OUT_DPI = 400;
 const OUT_PX  = { w: Math.round(OUT_MM.w / 25.4 * OUT_DPI),    // 2677
@@ -288,11 +307,6 @@ function exportName(parts, ext) {
 // ══ PARTAGE / TÉLÉCHARGEMENT (iOS-friendly) ═══════════════════════════
 // Ne jamais joindre title/text/url à un partage de fichiers : iOS enverrait
 // le lien de la page au lieu des fichiers.
-// Android : la feuille de partage passe souvent par une appli (WhatsApp,
-// Photos, Messages…) qui recompresse en JPEG — résolution réduite et
-// transparence perdue. On y enregistre donc directement le fichier dans
-// Téléchargements : le PNG reste intact. iPhone : partage (→ « Enregistrer
-// dans Fichiers »), le téléchargement direct y étant peu fiable en PWA.
 const _IS_ANDROID = /Android/i.test(navigator.userAgent || '');
 async function _shareOrDownloadFiles(files) {
   if (!_IS_ANDROID) try {
@@ -304,7 +318,7 @@ async function _shareOrDownloadFiles(files) {
     if (e && e.name === 'AbortError') return false;
   }
   for (const f of files) {
-    const url = URL.createObjectURL(new Blob([f], { type: f.type || 'image/png' }));
+    const url = URL.createObjectURL(f);
     const a = document.createElement('a');
     a.href = url; a.download = f.name; a.rel = 'noopener';
     document.body.appendChild(a); a.click();
@@ -314,10 +328,10 @@ async function _shareOrDownloadFiles(files) {
   return true;
 }
 
-// ── PNG à la bonne résolution ─────────────────────────────────────────────────────
+// ── PNG avec sa résolution ─────────────────────────────────────────────────────
 // canvas.toBlob ne note pas la résolution : Word / Acrobat supposeraient
 // 96 dpi et poseraient l'image à 61 cm de large. On insère un bloc pHYs
-// juste après l'en-tête IHDR pour qu'elle arrive directement à 195 mm.
+// juste après l'en-tête IHDR pour qu'elle arrive directement à sa taille réelle.
 const _CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -443,8 +457,8 @@ function renderAnnexe(S) {
   const qds  = passes.filter(p => !p.r && p.c > 0).map(p => calcQd(p.c, p.n, c)).filter(x => x);
   const qdMax = qds.length ? Math.max(...qds) : null;
 
-  set('ax-name', 'Essai au pénétromètre dynamique léger — Sondage ' + (c.sondage || '—'));
-  set('ax-sondage', (c.sondage || '—') + '  ·  ' + passes.length + ' passe' + (passes.length > 1 ? 's' : ''));
+  set('ax-name', 'Sondage ' + (c.sondage || '—'));
+  set('ax-date-top', frDate(c.date));
   set('ax-chantier', c.chantier || '—');
   set('ax-date', frDate(c.date));
   set('ax-operateur', c.operateur || '—');
@@ -452,11 +466,14 @@ function renderAnnexe(S) {
   set('ax-eau', (S.niveauEau != null) ? fr(S.niveauEau, 2) + ' m' : 'Non rencontré');
   set('ax-arret', last ? (last.r ? 'Refus' : 'Arrêt opérateur') : '—');
   set('ax-cote', (S.cote != null && S.cote !== '') ? fr(parseFloat(S.cote), 2) + ' m' : '—');
-  set('ax-gps', S.gps ? (S.gps.lat.toFixed(5) + ' ; ' + S.gps.lon.toFixed(5)) : '—');
+  const okGps = S.gps && isFinite(S.gps.lat) && isFinite(S.gps.lon);
+  set('ax-lat', okGps ? fr(Math.abs(S.gps.lat), 6) + '° ' + (S.gps.lat >= 0 ? 'N' : 'S') : '—');
+  set('ax-lon', okGps ? fr(Math.abs(S.gps.lon), 6) + '° ' + (S.gps.lon >= 0 ? 'E' : 'O') : '—');
+  set('ax-npasses', String(passes.length));
   set('ax-qdmax', qdMax ? fr(qdMax, 2) + ' MPa' : '—');
 
   document.getElementById('ax-params').innerHTML =
-    '<b>Appareil (NF P 94-115)</b> — M = ' + fr(c.M, 2) + ' kg · h = ' + fr(c.h, 2) + ' m · M<sub>g</sub> = ' + fr(c.Mg, 2) +
+    '<b>Appareil</b> — M = ' + fr(c.M, 2) + ' kg · h = ' + fr(c.h, 2) + ' m · M<sub>g</sub> = ' + fr(c.Mg, 2) +
     ' kg · M<sub>t</sub> = ' + fr(c.Mt, 2) + ' kg/tige · M<sub>p</sub> = ' + fr(c.Mp, 2) + ' kg · A = ' + fr(c.A, 1) +
     ' cm² · L<sub>tige</sub> = ' + fr(c.Lt || 0.5, 2) + ' m<br>' +
     '<b>Formule</b> — q<sub>d</sub> = (M·g·h) / (A·e/N) · M / (M + M<sub>g</sub> + M<sub>p</sub> + n·M<sub>t</sub>) ' +
@@ -495,17 +512,19 @@ function _layoutResults(passes, cfg, S) {
   const secH = 3.6, footH = 3.4;
   const availMm = main.clientHeight / PX_PER_MM - secH - footH;
 
-  // Nombre de colonnes de tableau : on garde des lignes lisibles (≥ 2,8 mm)
+  // Nombre de colonnes de tableau : lignes lisibles (≥ 2,8 mm) en 1 colonne ;
+  // au-delà, 2 colonnes acceptent des lignes jusqu'à 2,0 mm, pour laisser
+  // toujours au moins ~75 mm à la courbe. 3 colonnes seulement en dernier recours.
   const n = passes.length;
   let cols = 1, rowMm;
   for (cols = 1; cols <= 3; cols++) {
     const per = Math.ceil(n / cols);
     rowMm = Math.min(4.4, availMm / (per + 1.3));      // +1,3 pour l'en-tête
-    if (rowMm >= 2.8 || cols === 3) break;
+    if ((cols === 1 && rowMm >= 2.8) || (cols === 2 && rowMm >= 2.0) || cols === 3) break;
   }
   const per  = Math.ceil(n / cols);
   const font = Math.max(1.7, Math.min(2.7, rowMm * 0.62));
-  const colW = [10.5, 10.5, 7.5, 7, 11];                 // De, À, N, T, qd (mm)
+  const colW = cols > 1 ? [9, 9, 6.5, 6.5, 10] : [10.5, 10.5, 7.5, 7, 11];   // De, À, N, T, qd (mm)
   const tW   = colW.reduce((a, b) => a + b, 0);
 
   for (let k = 0; k < cols; k++) {
@@ -525,35 +544,124 @@ function _layoutResults(passes, cfg, S) {
     h += '</tbody></table>';
     row.insertAdjacentHTML('beforeend', h);
   }
-  tWrap.querySelectorAll('.ax-tfoot').forEach(el => el.remove());   // sinon empilé à chaque sondage
+  tWrap.querySelectorAll('.ax-tfoot').forEach(el => el.remove());
   const foot = document.createElement('div');
   foot.className = 'ax-tfoot';
   foot.textContent = 'N : coups pour 10 cm d\'enfoncement · Tiges : nombre de tiges (' + fr(cfg.Lt || 0.5, 2) + ' m)';
   tWrap.appendChild(foot);
 
-  // Courbe : même rendu que les diagrammes de coupe, à la taille de la place restante
-  const bwMm = box.clientWidth / PX_PER_MM, bhMm = box.clientHeight / PX_PER_MM;
-  const M = _diagMargins(S);
-  const totalD = _diagTotalD([S]);
-  const cv = buildDiagramCanvas(S, totalD, {
-    wMm: bwMm - M.l - M.r, phMm: bhMm - M.t - M.b,
-    title: 'Pénétrogramme ' + (cfg.sondage || ''), labels: true
+  // Courbe : occupe toute la place restante
+  const bw = box.clientWidth, bh = box.clientHeight;
+  box.innerHTML = buildChartSVG(passes, cfg, S, bw, bh);
+}
+
+// ══ COURBE (échelle log en X) ═════════════════════════════════════════
+function buildChartSVG(passes, cfg, S, W, H) {
+  const pts = passes.filter(p => !p.r && p.c > 0)
+    .map(p => ({ d: p.d1 / 100, qd: calcQd(p.c, p.n, cfg) }))
+    .filter(x => x.qd !== null && x.qd > 0);
+
+  const minQd = 0.1, maxQd = 100;
+  const deepest = Math.max(0, ...passes.map(p => p.d1 / 100));
+  const eau = (S.niveauEau != null && isFinite(S.niveauEau)) ? +S.niveauEau : null;
+  let totalD = Math.max(5, deepest, eau || 0);
+  totalD = Math.ceil(totalD * 2) / 2;                    // arrondi au 0,5 m
+  const cote = (S.cote != null && S.cote !== '') ? parseFloat(S.cote) : NaN;
+  const showAlt = !isNaN(cote);
+
+  const FS = 9.5;                                        // ≈ 2,5 mm
+  const PL = 40, PR = showAlt ? 44 : 10, PT = 26, PB = 8;
+  const cw = W - PL - PR, ch = H - PT - PB;
+  const lg0 = Math.log10(minQd), lgR = Math.log10(maxQd) - lg0;
+  const xS = v => PL + (Math.log10(Math.max(v, minQd)) - lg0) / lgR * cw;
+  const yS = d => PT + d / totalD * ch;
+  const navy = '#163A5C';
+  let s = '';
+
+  // Grille log : mineure (2..9) et majeure (décades)
+  for (let e = -1; e < 2; e++) {
+    for (let m = 1; m <= 9; m++) {
+      const v = m * Math.pow(10, e); const x = xS(v).toFixed(1);
+      s += '<line x1="' + x + '" y1="' + PT + '" x2="' + x + '" y2="' + (PT + ch) + '" stroke="' +
+           (m === 1 ? '#B5B5B5' : '#E3E3E3') + '" stroke-width="' + (m === 1 ? 0.8 : 0.5) + '"/>';
+    }
+  }
+  // Étiquettes X en haut (lecture naturelle d'un pénétrogramme)
+  [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(v => {
+    const lbl = v < 1 ? fr(v, 1) : String(v);
+    s += '<text x="' + xS(v).toFixed(1) + '" y="' + (PT - 6) + '" text-anchor="middle" font-size="' + FS + '" fill="#555">' + lbl + '</text>';
   });
-  const im = new Image();
-  im.src = cv.toDataURL('image/png');
-  im.style.width = (cv.width / OUT_DPI * 25.4).toFixed(2) + 'mm';
-  im.style.height = (cv.height / OUT_DPI * 25.4).toFixed(2) + 'mm';
-  box.appendChild(im);
+  s += '<text x="' + (PL + cw / 2).toFixed(1) + '" y="' + (FS + 1) + '" text-anchor="middle" font-size="' + (FS + 0.5) +
+       '" font-weight="700" fill="' + navy + '">qd [MPa]</text>';
+
+  // Grille Y
+  const step = totalD <= 5 ? 0.5 : (totalD <= 10 ? 1 : 2);
+  for (let d = 0; d <= totalD + 1e-6; d += step) {
+    const y = yS(d).toFixed(1);
+    const major = Math.abs(d - Math.round(d)) < 1e-6;
+    s += '<line x1="' + PL + '" y1="' + y + '" x2="' + (PL + cw) + '" y2="' + y + '" stroke="' +
+         (major ? '#B5B5B5' : '#E3E3E3') + '" stroke-width="' + (major ? 0.8 : 0.5) + '"/>';
+    s += '<text x="' + (PL - 4) + '" y="' + (d === 0 ? PT + FS * 0.75 : +y + 3.3).toFixed(1) + '" text-anchor="end" font-size="' + FS + '" fill="#555">' + fr(d, 1) + '</text>';
+    if (showAlt) {
+      s += '<text x="' + (PL + cw + 4) + '" y="' + (+y + 3.3).toFixed(1) + '" font-size="' + FS + '" fill="#0F6E56">' + fr(cote - d, 2) + '</text>';
+    }
+  }
+  s += '<text transform="rotate(-90)" x="' + (-(PT + ch / 2)).toFixed(1) + '" y="' + (FS + 1) +
+       '" text-anchor="middle" font-size="' + (FS + 0.5) + '" font-weight="700" fill="' + navy + '">Profondeur [m]</text>';
+  if (showAlt) {
+    s += '<text transform="rotate(90,' + (W - FS) + ',' + (PT + ch / 2) + ')" x="' + (W - FS) + '" y="' + (PT + ch / 2) +
+         '" text-anchor="middle" font-size="' + (FS + 0.5) + '" font-weight="700" fill="#0F6E56">Altitude [m NGF]</text>';
+  }
+
+  // Cadre
+  s += '<rect x="' + PL + '" y="' + PT + '" width="' + cw.toFixed(1) + '" height="' + ch.toFixed(1) + '" fill="none" stroke="#333" stroke-width="1"/>';
+
+  // Niveau d'eau
+  if (eau !== null) {
+    const y = yS(eau).toFixed(1);
+    s += '<line x1="' + PL + '" y1="' + y + '" x2="' + (PL + cw) + '" y2="' + y + '" stroke="#2A7BC0" stroke-width="1.2" stroke-dasharray="5,3"/>';
+    s += '<text x="' + (PL + cw - 3) + '" y="' + (+y - 3).toFixed(1) + '" text-anchor="end" font-size="' + FS + '" font-weight="700" fill="#2A7BC0">▼ Eau ' + fr(eau, 2) + ' m</text>';
+  }
+
+  // Profil qd
+  let path = '';
+  pts.forEach((p, i) => { path += (i ? 'L' : 'M') + xS(p.qd).toFixed(1) + ',' + yS(p.d).toFixed(1) + ' '; });
+  if (path) s += '<path d="' + path + '" fill="none" stroke="' + navy + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  const spacing = pts.length > 1 ? ch / totalD * 0.1 : 99;   // px entre deux passes
+  const showLbl = spacing >= FS * 0.95;
+  pts.forEach(p => {
+    const x = xS(p.qd), y = yS(p.d);
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (showLbl ? 2.4 : 1.8) + '" fill="' + navy + '"/>';
+    if (showLbl) s += '<text x="' + (x + 5).toFixed(1) + '" y="' + (y + 3).toFixed(1) + '" font-size="' + (FS - 1) + '" fill="#222" stroke="#FFF" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">' + fr(p.qd, 2) + '</text>';
+  });
+
+  // Refus en fin de sondage
+  const last = passes[passes.length - 1];
+  if (last && last.r) {
+    const y = yS(last.d1 / 100);
+    s += '<line x1="' + PL + '" y1="' + y.toFixed(1) + '" x2="' + (PL + cw) + '" y2="' + y.toFixed(1) + '" stroke="#A32D2D" stroke-width="1.2"/>';
+    s += '<text x="' + (PL + 4) + '" y="' + (y + FS + 2 < PT + ch - 2 ? y + FS + 2 : y - 4).toFixed(1) + '" font-size="' + FS + '" font-weight="700" fill="#A32D2D">REFUS à ' + fr(last.d1 / 100, 2) + ' m</text>';
+  }
+
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H +
+         '" font-family="Calibri, Carlito, Arial, Helvetica, sans-serif">' + s + '</svg>';
 }
 
 // ══ CARTE (fond IGN composé en image, capturable par html2canvas) ═════
 const _TILE_SIZE = 256;
 const _MAX_Z = 19;
-function _tileUrl(z, x, y) {
-  return 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
-         '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg' +
-         '&TILEMATRIXSET=PM&TILEMATRIX=' + z + '&TILEROW=' + y + '&TILECOL=' + x;
-}
+// Source principale : orthophotos IGN. Si elles ne répondent pas (réseau,
+// serveur IGN), on retombe sur l'imagerie satellite Esri World Imagery.
+const _SOURCES = [
+  { nom: 'IGN Géoportail', url: (z, x, y) =>
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
+      '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg' +
+      '&TILEMATRIXSET=PM&TILEMATRIX=' + z + '&TILEROW=' + y + '&TILECOL=' + x },
+  { nom: 'Esri World Imagery', url: (z, x, y) =>
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x }
+];
+let _tileSrc = _SOURCES[0];
+function _tileUrl(z, x, y) { return _tileSrc.url(z, x, y); }
 function _lon2px(lon, z) { return (lon + 180) / 360 * Math.pow(2, z) * _TILE_SIZE; }
 function _lat2px(lat, z) {
   const r = Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI / 180;
@@ -597,7 +705,8 @@ async function buildStaticMap(p, W, H, z) {
       .catch(() => {}));
   }
   await Promise.all(jobs);
-  if (!loaded) throw new Error('aucune tuile chargée');
+  const total = jobs.length;
+  if (!loaded || loaded < total * 0.6) throw new Error('tuiles manquantes (' + loaded + '/' + total + ')');
   // Marqueur
   const r = Math.max(7, Math.round(W / 45));
   ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2);
@@ -628,25 +737,34 @@ function renderMap(gps) {
   wrap.style.display = 'flex';
   _mapReady = (async () => {
     const box = document.getElementById('ax-map-img');
+    const cap = document.querySelector('#ax-map .ax-map-cap');
     box.innerHTML = '';
-    // 4× la taille d'affichage pour rester net à 400 dpi
-    const W = Math.round(40 * PX_PER_MM * 4), H = Math.round(23.4 * PX_PER_MM * 4);
-    try {
-      const url = await buildStaticMap(gps, W, H, 17);
+    // Taille réelle du cadre, ×4 pour rester net à 400 dpi
+    const W = Math.max(300, Math.round(box.clientWidth * 4));
+    const H = Math.max(160, Math.round(box.clientHeight * 4));
+    let url = null;
+    for (const src of _SOURCES) {
+      _tileSrc = src;
+      try { url = await buildStaticMap(gps, W, H, 18); if (cap) cap.textContent = 'Image satellite © ' + src.nom; break; }
+      catch(e) { console.warn('carte', src.nom, e); }
+    }
+    if (url) {
       const im = new Image();
       await new Promise(res => { im.onload = res; im.onerror = res; im.src = url; });
       box.appendChild(im);
-    } catch(e) {
-      box.innerHTML = '<div class="no-data" style="font-size:2.2mm;">Fond de carte indisponible</div>';
+    } else {
+      box.innerHTML = '<div class="no-data">Image satellite indisponible<br>(pas de connexion ?)</div>';
     }
   })();
 }
 
 // ══ DIAGRAMMES POUR COUPE (PNG transparent) ═══════════════════════════
 // Dessinés directement sur canvas (pas de capture HTML) : fond réellement
-// transparent et traits nets.
+// transparent et traits nets. Même style que les graphiques Excel de la
+// coupe : titre du sondage, profondeur négative à gauche, altitude à droite
+// si une cote est saisie, qd en log de 0,1 à 100 MPa en bas.
 const DIAG_FOND_OPACITE = 0.30;                    // 70 % de transparence
-const DIAG_DEFAUTS = { mmPerM: 16, wMm: 55 };
+const DIAG_DEFAUTS = { mmPerM: 16, wMm: 50 };
 function diagCfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem('pdl_diag') || '{}') || {}; } catch(e) {}
@@ -667,35 +785,21 @@ function _diagTotalD(list) {
   return Math.ceil(d * 2) / 2;
 }
 
-// Marges autour de la zone tracée (mm) : titre, graduations, titres d'axes
-// Marges du diagramme (mm) autour du cadre de la courbe — utilisées par
-// buildDiagramCanvas ET par l'annexe pour calculer la place de la courbe.
-function _diagMargins(S) {
-  const cote = (S && S.cote != null && S.cote !== '') ? parseFloat(S.cote) : NaN;
-  return { l: 12.5, r: isNaN(cote) ? 3 : 16, t: 15, b: 3 };
-}
-
 function buildDiagramCanvas(S, totalD, cfgD) {
-  // Même charte que le pénétrogramme de l'annexe : bleu Terrastice, filet
-  // doré, qd lu en haut, cadre fermé, grille log majeure/mineure, eau en
-  // pointillé bleu, refus en trait rouge, altitude en vert à droite.
   const dpi = OUT_DPI, k = dpi / 25.4;              // px par mm
   const c = S.cfg || {}, passes = S.passes || [];
   const cote = (S.cote != null && S.cote !== '') ? parseFloat(S.cote) : NaN;
   const showAlt = !isNaN(cote);
   const FONT = 'Calibri, Carlito, Arial, Helvetica, sans-serif';
-  const NAVY = '#163A5C', GOLD = '#C08A2E', GREEN = '#0F6E56', RED = '#A32D2D', BLUE = '#2A7BC0';
-  const fsLbl = 2.5, fsAx = 2.7, fsTit = 4.4;       // mm
+  const fsLbl = 2.7, fsAx = 3.0, fsTit = 4.6;     // mm
 
-  const MG = _diagMargins(S);
-  const mL = MG.l, mR = MG.r, mT = MG.t, mB = MG.b;   // mm
-  // Hauteur imposée (annexe) ou déduite de l'échelle (diagrammes de coupe)
-  const pw = cfgD.wMm, ph = (cfgD.phMm > 0) ? cfgD.phMm : totalD * cfgD.mmPerM;
+  const mL = 15, mR = showAlt ? 17 : 7, mT = 10, mB = 12.5;   // mm
+  const pw = cfgD.wMm, ph = totalD * cfgD.mmPerM;
   const W = Math.round((mL + pw + mR) * k), H = Math.round((mT + ph + mB) * k);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  // Fond blanc semi-transparent (70 % de transparence) : le diagramme reste
-  // lisible posé sur les hachures de la coupe, qui restent visibles dessous.
+  // Fond blanc semi-transparent (70 % de transparence) : lisible sur la coupe,
+  // dont les hachures restent visibles dessous.
   g.fillStyle = 'rgba(255,255,255,' + DIAG_FOND_OPACITE + ')';
   g.fillRect(0, 0, W, H);
 
@@ -708,76 +812,69 @@ function buildDiagramCanvas(S, totalD, cfgD) {
     g.setLineDash(dash ? dash.map(v => v * k) : []);
     g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]);
   };
-  const text = (t, x, y, sizeMm, col, align, base, bold, halo) => {
+  const text = (t, x, y, sizeMm, col, align, base, bold) => {
     g.font = (bold ? '700 ' : '') + (sizeMm * k).toFixed(1) + 'px ' + FONT;
-    g.textAlign = align || 'left'; g.textBaseline = base || 'alphabetic';
-    if (halo) { g.lineJoin = 'round'; g.lineWidth = 0.7 * k; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.strokeText(t, x, y); }
-    g.fillStyle = col; g.fillText(t, x, y);
+    g.fillStyle = col; g.textAlign = align || 'left'; g.textBaseline = base || 'alphabetic';
+    g.fillText(t, x, y);
   };
 
-  // ── Titre : uniquement le nom du sondage, centré sur la courbe
-  text(c.sondage || S.nom || '', X0 + PW / 2, 5.0 * k, fsTit, NAVY, 'center', 'alphabetic', true);
-  const last = passes[passes.length - 1];
-
-  // ── Grille log : décades plus marquées
+  // Grille verticale log
   for (let e = -1; e < 2; e++) for (let m = 1; m <= 9; m++) {
     const x = xS(m * Math.pow(10, e));
-    line(x, Y0, x, Y0 + PH, m === 1 ? '#B5B5B5' : '#E3E3E3', m === 1 ? 0.2 : 0.12);
+    line(x, Y0, x, Y0 + PH, m === 1 ? '#BFBFBF' : '#E1E1E1', m === 1 ? 0.2 : 0.12);
   }
-  // ── Grille de profondeur : mètres plus marqués
-  const step = totalD <= 5 ? 0.5 : (totalD <= 10 ? 1 : 2);
-  for (let d = 0; d <= totalD + 1e-6; d += step) {
-    const major = Math.abs(d - Math.round(d)) < 1e-6;
-    line(X0, yS(d), X0 + PW, yS(d), major ? '#B5B5B5' : '#E3E3E3', major ? 0.2 : 0.12);
-  }
+  // Grille horizontale tous les 0,5 m
+  const step = totalD <= 10 ? 0.5 : 1;
+  for (let d = 0; d <= totalD + 1e-6; d += step) line(X0, yS(d), X0 + PW, yS(d), '#D9D9D9', 0.15);
+  // Axes
+  line(X0, Y0, X0, Y0 + PH, '#808080', 0.25);
+  line(X0, Y0 + PH, X0 + PW, Y0 + PH, '#808080', 0.25);
+  if (showAlt) line(X0 + PW, Y0, X0 + PW, Y0 + PH, '#808080', 0.25);
 
-  // ── Graduations qd en haut + titre d'axe
-  [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(v => {
-    if (PW < 40 * k && [0.2, 2, 20].includes(v)) return;          // graphique étroit : on allège
-    text(v < 1 ? fr(v, 1) : String(v), xS(v), Y0 - 1.1 * k, fsLbl, '#555', 'center', 'bottom');
-  });
-  text('qd [MPa]', X0 + PW / 2, Y0 - (1.1 + fsLbl + 1.3) * k, fsAx, NAVY, 'center', 'bottom', true);
-
-  // ── Graduations profondeur (positives, comme l'annexe) + altitude
+  // Graduations
+  const gris = '#595959';
   for (let d = 0; d <= totalD + 1e-6; d += step) {
-    const y = d === 0 ? yS(d) + fsLbl * 0.55 * k : yS(d);
-    text(fr(d, 1), X0 - 1.1 * k, y, fsLbl, '#555', 'right', 'middle');
-    if (showAlt) text(fr(cote - d, 2), X0 + PW + 1.1 * k, y, fsLbl, GREEN, 'left', 'middle');
+    const y = yS(d);
+    text(d === 0 ? '0' : '-' + fr(d, Number.isInteger(d) ? 0 : 1), X0 - 1.2 * k, y, fsLbl, gris, 'right', 'middle');
+    if (showAlt) text(fr(cote - d, 2), X0 + PW + 1.2 * k, y, fsLbl, gris, 'left', 'middle');
   }
-  g.save(); g.translate(fsAx * 0.75 * k, Y0 + PH / 2); g.rotate(-Math.PI / 2);
-  text('Profondeur [m]', 0, 0, fsAx, NAVY, 'center', 'middle', true); g.restore();
+  [0.1, 1, 10, 100].forEach(v => text(fr(v, 2), xS(v), Y0 + PH + 1.4 * k, fsLbl, gris, 'center', 'top'));
+  text('qd [MPa]', X0 + PW / 2, Y0 + PH + (1.6 + fsLbl + 1.2) * k, fsAx, gris, 'center', 'top');
+  g.save(); g.translate(fsAx * 0.9 * k, Y0 + PH / 2); g.rotate(-Math.PI / 2);
+  text('Profondeur [m]', 0, 0, fsAx, gris, 'center', 'middle'); g.restore();
   if (showAlt) {
-    g.save(); g.translate(W - fsAx * 0.75 * k, Y0 + PH / 2); g.rotate(Math.PI / 2);
-    text('Altitude [m NGF]', 0, 0, fsAx, GREEN, 'center', 'middle', true); g.restore();
+    g.save(); g.translate(W - fsAx * 0.9 * k, Y0 + PH / 2); g.rotate(Math.PI / 2);
+    text('Altitude [m NGF]', 0, 0, fsAx, gris, 'center', 'middle'); g.restore();
   }
+  // Titre
+  text(c.sondage || S.nom || '', X0 + PW / 2, Y0 - 2.6 * k, fsTit, '#404040', 'center', 'alphabetic');
 
-  // ── Cadre
-  g.strokeStyle = '#333'; g.lineWidth = 0.25 * k; g.strokeRect(X0, Y0, PW, PH);
-
-  // ── Niveau d'eau
+  // Niveau d'eau
   if (S.niveauEau != null && isFinite(S.niveauEau)) {
     const y = yS(+S.niveauEau);
-    line(X0, y, X0 + PW, y, BLUE, 0.3, [1.4, 0.8]);
-    text('▼ Eau ' + fr(+S.niveauEau, 2) + ' m', X0 + PW - 0.8 * k, y - 0.7 * k, fsLbl, BLUE, 'right', 'alphabetic', true, true);
+    line(X0, y, X0 + PW, y, '#2A7BC0', 0.3, [1.6, 0.9]);
+    text('▼ Eau ' + fr(+S.niveauEau, 2) + ' m', X0 + PW - 0.8 * k, y - 0.7 * k, fsLbl * 0.9, '#2A7BC0', 'right', 'alphabetic', true);
   }
 
-  // ── Profil qd normalisé (passes de 10 cm, hors refus)
-  const pts = passes.filter(p => !p.r && p.c > 0)
-    .map(p => ({ d: p.d1 / 100, qd: calcQd(p.c, p.n, c) }))
+  // Profil qd (le refus est tracé, en rouge, comme sur la coupe)
+  const pts = passes.filter(p => p.c > 0)
+    .map(p => ({ d: p.d1 / 100, qd: calcQd(p.c, p.n, c), r: !!p.r }))
     .filter(p => p.qd);
-  g.beginPath(); g.strokeStyle = NAVY; g.lineWidth = 0.4 * k; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath(); g.strokeStyle = '#1F5A7A'; g.lineWidth = 0.35 * k; g.lineJoin = 'round';
   pts.forEach((p, i) => { const x = xS(p.qd), y = yS(p.d); i ? g.lineTo(x, y) : g.moveTo(x, y); });
   g.stroke();
-  const rDot = Math.min(0.75, (ph / totalD) * 0.1 * 0.32) * k;
-  g.fillStyle = NAVY;
-  pts.forEach(p => { g.beginPath(); g.arc(xS(p.qd), yS(p.d), rDot, 0, Math.PI * 2); g.fill(); });
-
-  // ── Refus : trait rouge sur toute la largeur + mention
+  const r = Math.min(1.15, cfgD.mmPerM * 0.1 * 0.45) * k;   // losange, sans chevauchement
+  pts.forEach(p => {
+    const x = xS(p.qd), y = yS(p.d);
+    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath();
+    g.fillStyle = p.r ? '#C0392B' : '#F2C200'; g.fill();
+    g.lineWidth = 0.18 * k; g.strokeStyle = '#1F5A7A'; g.stroke();
+  });
+  const last = passes[passes.length - 1];
   if (last && last.r) {
     const y = yS(last.d1 / 100);
-    line(X0, y, X0 + PW, y, RED, 0.3);
-    const yt = (y + (fsLbl + 1) * k < Y0 + PH - 0.5 * k) ? y + (fsLbl + 0.8) * k : y - 0.8 * k;
-    text('REFUS à ' + fr(last.d1 / 100, 2) + ' m', X0 + 1 * k, yt, fsLbl, RED, 'left', 'alphabetic', true, true);
+    text('Refus ' + fr(last.d1 / 100, 2) + ' m', X0 + 0.8 * k, Math.min(y + (fsLbl + 0.8) * k, Y0 + PH - 0.8 * k),
+         fsLbl * 0.9, '#A32D2D', 'left', 'alphabetic', true);
   }
   return cv;
 }
