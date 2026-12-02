@@ -267,7 +267,7 @@
 <div class="app">
 
   <div class="topbar">
-    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v49</span></div>
+    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v51</span></div>
     <div class="topbar-row">
       <div class="topbar-title" id="topbar-title">SP1</div>
       <div class="save-chip" id="save-status">—</div>
@@ -3626,7 +3626,7 @@ async function exportTout() {
   // dernier passait) et perdaient leur nom (lien libéré trop tôt). Chaque
   // fichier est ici un vrai lien, touché par l'utilisateur, qui reste valide
   // tant que la fenêtre est ouverte. iPhone : partage groupé.
-  _exportLiens();
+  await _exportLiens();
   if (!_IS_IOS) {
     _exportStatus('✓ Prêt — touchez chaque fichier pour l\'enregistrer :');
     document.getElementById('export-go').style.display = 'none';
@@ -3638,15 +3638,35 @@ async function exportTout() {
   document.getElementById('export-btns').style.display = '';
 }
 
+// DuckDuckGo (Android) repose sur la WebView système, qui ne sait pas
+// enregistrer un « blob » avec son nom : le fichier sort avec un code
+// aléatoire. On lui donne donc les fichiers en « data: » (contenu inclus
+// dans le lien), qu'il traite à part — sans garantie qu'il garde le nom.
+const _IS_DDG = /DuckDuckGo/i.test(navigator.userAgent || '');
+function _fileToDataUrl(f) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result); r.onerror = () => rej(r.error);
+    r.readAsDataURL(f);
+  });
+}
+
 let _exportUrls = [];
-function _exportLiens() {
+async function _exportLiens() {
   _exportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch(e) {} });
   _exportUrls = [];
   const box = document.getElementById('export-files');
   box.innerHTML = '';
-  _exportFiles.forEach(f => {
-    const url = URL.createObjectURL(f);
-    _exportUrls.push(url);
+  if (_IS_DDG) {
+    box.insertAdjacentHTML('beforeend',
+      '<div style="font-size:11px;color:var(--orange);background:var(--orange-bg);border-radius:6px;' +
+      'padding:7px 10px;margin-bottom:8px;line-height:1.5;">⚠ Navigateur DuckDuckGo : il peut renommer ' +
+      'les fichiers avec un code. Pour des noms fiables, ouvrez l\'app dans <b>Chrome</b>.</div>');
+  }
+  for (const f of _exportFiles) {
+    let url;
+    if (_IS_DDG) { try { url = await _fileToDataUrl(f); } catch(e) {} }
+    if (!url) { url = URL.createObjectURL(f); _exportUrls.push(url); }
     const a = document.createElement('a');
     a.href = url; a.download = f.name;
     a.style.cssText = 'display:block;padding:11px 12px;margin-bottom:7px;border-radius:9px;' +
@@ -3656,7 +3676,7 @@ function _exportLiens() {
                   ' <span style="color:var(--text2)">(' + Math.round(f.size / 1024) + ' Ko)</span>';
     a.addEventListener('click', () => { a.style.borderColor = 'var(--green)'; a.style.background = '#EAF3DE'; });
     box.appendChild(a);
-  });
+  }
 }
 
 async function exportLivrer() {

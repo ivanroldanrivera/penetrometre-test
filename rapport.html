@@ -172,8 +172,8 @@
 </div>
 
 <div class="diag-zone">
-  <h3>Diagrammes pour coupe — PNG sans fond</h3>
-  <p>Graphique seul, fond transparent, pour superposer sur une coupe. Tous les sondages exportés ensemble
+  <h3>Diagrammes pour coupe — PNG fond semi-transparent</h3>
+  <p>Graphique seul, fond blanc à 70 % de transparence, pour superposer sur une coupe. Tous les sondages exportés ensemble
      partagent la même échelle verticale. Le PNG porte sa résolution (400 dpi) : inséré dans Word, Excel ou
      un PDF, il arrive à sa taille réelle, donc l'échelle choisie est respectée.</p>
   <div class="diag-opts" style="margin-bottom:8px;">
@@ -645,6 +645,7 @@ function renderMap(gps) {
 // ══ DIAGRAMMES POUR COUPE (PNG transparent) ═══════════════════════════
 // Dessinés directement sur canvas (pas de capture HTML) : fond réellement
 // transparent et traits nets.
+const DIAG_FOND_OPACITE = 0.30;                    // 70 % de transparence
 const DIAG_DEFAUTS = { mmPerM: 16, wMm: 55 };
 function diagCfg() {
   let c = {};
@@ -692,7 +693,11 @@ function buildDiagramCanvas(S, totalD, cfgD) {
   const pw = cfgD.wMm, ph = (cfgD.phMm > 0) ? cfgD.phMm : totalD * cfgD.mmPerM;
   const W = Math.round((mL + pw + mR) * k), H = Math.round((mT + ph + mB) * k);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');                    // fond laissé transparent
+  const g = cv.getContext('2d');
+  // Fond blanc semi-transparent (70 % de transparence) : le diagramme reste
+  // lisible posé sur les hachures de la coupe, qui restent visibles dessous.
+  g.fillStyle = 'rgba(255,255,255,' + DIAG_FOND_OPACITE + ')';
+  g.fillRect(0, 0, W, H);
 
   const X0 = mL * k, Y0 = mT * k, PW = pw * k, PH = ph * k;
   const lg0 = -1, lgR = 3;                          // 0,1 → 100 MPa
