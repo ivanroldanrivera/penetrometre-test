@@ -267,7 +267,7 @@
 <div class="app">
 
   <div class="topbar">
-    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v48</span></div>
+    <div class="topbar-sub">Pénétromètre Dynamique Léger <span id="app-ver" style="opacity:0.6;">v49</span></div>
     <div class="topbar-row">
       <div class="topbar-title" id="topbar-title">SP1</div>
       <div class="save-chip" id="save-status">—</div>
@@ -686,7 +686,7 @@
   <div class="modal">
     <div class="modal-title">Export</div>
     <div class="modal-sub" id="export-status">Préparation…</div>
-    <div id="export-files" style="font-size:12px;line-height:1.8;color:var(--text);word-break:break-all;"></div>
+    <div id="export-files" style="font-size:12px;line-height:1.8;color:var(--text);overflow-wrap:anywhere;"></div>
     <div class="modal-btns-2" id="export-btns" style="display:none;">
       <button class="mbtn mbtn-cancel" onclick="exportFermer()">Fermer</button>
       <button class="mbtn mbtn-ok" id="export-go" onclick="exportLivrer()">📤 Enregistrer</button>
@@ -3620,22 +3620,43 @@ async function exportTout() {
   }
 
   if (!_exportFiles.length) { exportFermer(); return; }
-  document.getElementById('export-files').innerHTML =
-    _exportFiles.map(f => '• ' + f.name + ' <span style="color:var(--text2)">(' + Math.round(f.size / 1024) + ' Ko)</span>').join('<br>');
 
-  // Android / ordinateur : téléchargement direct (le partage Android
-  // convertit les PNG en JPEG). iPhone : partage, qui demande un geste de
-  // l'utilisateur — le bouton « Enregistrer » le fournit.
+  // Android / ordinateur : un bouton par fichier. Les téléchargements
+  // enchaînés automatiquement étaient bloqués par le navigateur (seul le
+  // dernier passait) et perdaient leur nom (lien libéré trop tôt). Chaque
+  // fichier est ici un vrai lien, touché par l'utilisateur, qui reste valide
+  // tant que la fenêtre est ouverte. iPhone : partage groupé.
+  _exportLiens();
   if (!_IS_IOS) {
-    _exportStatus('Téléchargement de ' + _exportFiles.length + ' fichiers…');
-    await exportLivrer();
-    _exportStatus('✓ ' + _exportFiles.length + ' fichiers dans Téléchargements');
-    document.getElementById('export-go').textContent = '⬇ Re-télécharger';
+    _exportStatus('✓ Prêt — touchez chaque fichier pour l\'enregistrer :');
+    document.getElementById('export-go').style.display = 'none';
   } else {
     _exportStatus(_exportFiles.length + ' fichiers prêts. Touchez « Enregistrer » puis « Enregistrer dans Fichiers ».');
+    document.getElementById('export-go').style.display = '';
     document.getElementById('export-go').textContent = '📤 Enregistrer';
   }
   document.getElementById('export-btns').style.display = '';
+}
+
+let _exportUrls = [];
+function _exportLiens() {
+  _exportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch(e) {} });
+  _exportUrls = [];
+  const box = document.getElementById('export-files');
+  box.innerHTML = '';
+  _exportFiles.forEach(f => {
+    const url = URL.createObjectURL(f);
+    _exportUrls.push(url);
+    const a = document.createElement('a');
+    a.href = url; a.download = f.name;
+    a.style.cssText = 'display:block;padding:11px 12px;margin-bottom:7px;border-radius:9px;' +
+      'background:var(--bg2);border:0.5px solid var(--border);color:var(--text);text-decoration:none;font-size:12px;';
+    const ico = /\.xlsx$/i.test(f.name) ? '📊' : (/_PV\./.test(f.name) ? '📄' : '📈');
+    a.innerHTML = '<span style="color:var(--blue);font-weight:600;">⬇ ' + ico + '</span> ' + f.name +
+                  ' <span style="color:var(--text2)">(' + Math.round(f.size / 1024) + ' Ko)</span>';
+    a.addEventListener('click', () => { a.style.borderColor = 'var(--green)'; a.style.background = '#EAF3DE'; });
+    box.appendChild(a);
+  });
 }
 
 async function exportLivrer() {
@@ -3664,6 +3685,10 @@ async function exportLivrer() {
 
 function exportFermer() {
   document.getElementById('export-modal').classList.add('hidden');
+  setTimeout(() => {   // laisser finir un éventuel téléchargement en cours
+    _exportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch(e) {} });
+    _exportUrls = [];
+  }, 60000);
 }
 
 if ('serviceWorker' in navigator) {

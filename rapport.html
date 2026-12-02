@@ -671,7 +671,7 @@ function _diagTotalD(list) {
 // buildDiagramCanvas ET par l'annexe pour calculer la place de la courbe.
 function _diagMargins(S) {
   const cote = (S && S.cote != null && S.cote !== '') ? parseFloat(S.cote) : NaN;
-  return { l: 12.5, r: isNaN(cote) ? 3 : 16, t: 18, b: 3 };
+  return { l: 12.5, r: isNaN(cote) ? 3 : 16, t: 15, b: 3 };
 }
 
 function buildDiagramCanvas(S, totalD, cfgD) {
@@ -710,15 +710,9 @@ function buildDiagramCanvas(S, totalD, cfgD) {
     g.fillStyle = col; g.fillText(t, x, y);
   };
 
-  // ── Titre : nom du sondage, filet bleu + filet doré (comme l'annexe)
-  const tx0 = 0.4 * k, tx1 = W - 0.4 * k;
-  text(c.sondage || S.nom || '', X0, 5.4 * k, fsTit, NAVY, 'left', 'alphabetic', true);
+  // ── Titre : uniquement le nom du sondage, centré sur la courbe
+  text(c.sondage || S.nom || '', X0 + PW / 2, 5.0 * k, fsTit, NAVY, 'center', 'alphabetic', true);
   const last = passes[passes.length - 1];
-  const prof = last ? last.d1 / 100 : 0;
-  text('Prof. ' + fr(prof, 2) + ' m' + (last && last.r ? ' · refus' : ''), X0 + PW + (showAlt ? mR * k - 1 * k : 0),
-       5.4 * k, fsLbl, '#4A4A4A', 'right', 'alphabetic');
-  line(tx0, 7.0 * k, tx1, 7.0 * k, NAVY, 0.45);
-  line(tx0, 7.75 * k, tx1, 7.75 * k, GOLD, 0.22);
 
   // ── Grille log : décades plus marquées
   for (let e = -1; e < 2; e++) for (let m = 1; m <= 9; m++) {
@@ -737,7 +731,7 @@ function buildDiagramCanvas(S, totalD, cfgD) {
     if (PW < 40 * k && [0.2, 2, 20].includes(v)) return;          // graphique étroit : on allège
     text(v < 1 ? fr(v, 1) : String(v), xS(v), Y0 - 1.1 * k, fsLbl, '#555', 'center', 'bottom');
   });
-  text('qd [MPa] — échelle log', X0 + PW / 2, Y0 - (1.1 + fsLbl + 1.3) * k, fsAx, NAVY, 'center', 'bottom', true);
+  text('qd [MPa]', X0 + PW / 2, Y0 - (1.1 + fsLbl + 1.3) * k, fsAx, NAVY, 'center', 'bottom', true);
 
   // ── Graduations profondeur (positives, comme l'annexe) + altitude
   for (let d = 0; d <= totalD + 1e-6; d += step) {
