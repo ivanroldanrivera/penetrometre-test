@@ -81,10 +81,13 @@
   .ax-cell.wide { grid-column: span 2; }
   .ax-lbl   { font-size: 2.1mm; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ax-val   { font-size: 3.1mm; font-weight: 700; color: var(--ink); margin-top: 0.3mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ax-map   { width: 58mm; flex-shrink: 0; display: none; flex-direction: column; }
-  .ax-map-img { flex: 1; min-height: 26mm; border: 0.25mm solid var(--rule); background: #ECECEC; overflow: hidden; }
+  /* La hauteur de l'image est imposée en JS = hauteur du bloc de textes
+     (de « Chantier » à « Latitude ») ; la légende est posée sur l'image. */
+  .ax-map   { width: 58mm; flex-shrink: 0; display: none; position: relative; align-self: flex-start; }
+  .ax-map-img { width: 100%; height: 100%; border: 0.25mm solid var(--rule); background: #ECECEC; overflow: hidden; }
   .ax-map-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .ax-map-cap { font-size: 1.9mm; color: var(--ink3); text-align: right; margin-top: 0.5mm; }
+  .ax-map-cap { position: absolute; right: 0.25mm; bottom: 0.25mm; font-size: 1.7mm; color: #333;
+                background: rgba(255,255,255,0.75); padding: 0.2mm 0.8mm; }
   .ax-map-img .no-data { font-size: 2.2mm; text-align: center; padding: 0 2mm; }
 
   /* Paramètres */
@@ -467,8 +470,9 @@ function renderAnnexe(S) {
   set('ax-arret', last ? (last.r ? 'Refus' : 'Arrêt opérateur') : '—');
   set('ax-cote', (S.cote != null && S.cote !== '') ? fr(parseFloat(S.cote), 2) + ' m' : '—');
   const okGps = S.gps && isFinite(S.gps.lat) && isFinite(S.gps.lon);
-  set('ax-lat', okGps ? fr(Math.abs(S.gps.lat), 6) + '° ' + (S.gps.lat >= 0 ? 'N' : 'S') : '—');
-  set('ax-lon', okGps ? fr(Math.abs(S.gps.lon), 6) + '° ' + (S.gps.lon >= 0 ? 'E' : 'O') : '—');
+  // Degrés décimaux signés (format GPS / Google Maps), sans ° ni N/E
+  set('ax-lat', okGps ? S.gps.lat.toFixed(6) : '—');
+  set('ax-lon', okGps ? S.gps.lon.toFixed(6) : '—');
   set('ax-npasses', String(passes.length));
   set('ax-qdmax', qdMax ? fr(qdMax, 2) + ' MPa' : '—');
 
@@ -734,7 +738,10 @@ function renderMap(gps) {
   if (!gps || !isFinite(gps.lat) || !isFinite(gps.lon)) {
     wrap.style.display = 'none'; _mapReady = Promise.resolve(); return;
   }
-  wrap.style.display = 'flex';
+  wrap.style.display = 'block';
+  // Même hauteur que le bloc de textes à gauche, jamais plus
+  const grid = document.querySelector('.ax-grid');
+  if (grid) wrap.style.height = grid.offsetHeight + 'px';
   _mapReady = (async () => {
     const box = document.getElementById('ax-map-img');
     const cap = document.querySelector('#ax-map .ax-map-cap');

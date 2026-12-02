@@ -1,4 +1,4 @@
-const CACHE = 'pdl-v52';
+const CACHE = 'pdl-v53';
 const LOCAL = [
   './',
   './index.html',
